@@ -261,6 +261,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
 .sheet.a3 .gl .p{color:#555}.sheet.a3 .gl .p.bad{color:#c62828}
 @media print{.sheet.a3{overflow:visible}.sheet.a3 .gr{break-inside:avoid}}
 
+.pdfbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(94vw,520px);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px #0004;padding:14px 16px;z-index:30}.pdfbar b{display:block;font-size:17px}.pdfbar small{display:block;color:var(--mute);font-size:13px;word-break:break-all}.pdfbar .acts{margin-top:10px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}table{font-size:13px}}
 @media print{.bar,.acts,.noprint,.cover,.toast{display:none!important}body{background:#fff;color:#000}.panel{border:0}.view:not(.on){display:none}}
@@ -359,7 +360,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
 
   <div id="d-pv" class="pvw" hidden>
     <div class="ehead"><div class="eh1"><b>預覽</b><button class="btn sm close" id="d-pvback">‹ 返回編輯</button></div>
-      <div class="eh2"><button class="btn pri" id="d-print">列印 / 存 PDF</button></div></div>
+      <div class="eh2"><button class="btn pri" id="d-print">產生 PDF</button></div></div>
     <div class="sheet" id="d-sheet"></div>
   </div>
 </section>
@@ -431,7 +432,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
 
   <div id="c-pv" class="pvw" hidden>
     <div class="ehead"><div class="eh1"><b>預覽</b><button class="btn sm close" id="c-pvback">‹ 返回編輯</button></div>
-      <div class="eh2"><button class="btn pri" id="c-print">列印 / 存 PDF</button></div></div>
+      <div class="eh2"><button class="btn pri" id="c-print">產生 PDF</button></div></div>
     <div class="sheet" id="c-sheet"></div>
   </div>
 
@@ -525,7 +526,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
 
   <div id="i-pv" class="pvw" hidden>
     <div class="ehead"><div class="eh1"><b>預覽</b><button class="btn sm close" id="i-pvback">‹ 返回編輯</button></div>
-      <div class="eh2"><button class="btn pri" id="i-print">列印 / 存 PDF</button></div></div>
+      <div class="eh2"><button class="btn pri" id="i-print">產生 PDF</button></div></div>
     <div class="sheet" id="i-sheet"></div>
   </div>
 
@@ -610,7 +611,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
 
   <div id="p-pv" class="pvw" hidden>
     <div class="ehead"><div class="eh1"><b>列印預覽</b><button class="btn sm close" id="p-pvback">‹ 返回</button></div>
-      <div class="eh2"><button class="btn pri" id="p-print">列印 / 存 PDF</button></div></div>
+      <div class="eh2"><button class="btn pri" id="p-print">產生 PDF</button></div></div>
     <div class="sheet" id="p-sheet"></div>
   </div>
 </section>
@@ -696,7 +697,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
 
   <div id="l-pv" class="pvw" hidden>
     <div class="ehead"><div class="eh1"><b>預覽</b><button class="btn sm close" id="l-pvback">‹ 返回編輯</button></div>
-      <div class="eh2"><button class="btn pri" id="l-print">列印 / 存 PDF</button></div></div>
+      <div class="eh2"><button class="btn pri" id="l-print">產生 PDF</button></div></div>
     <div class="sheet logsheet" id="l-sheet"></div>
   </div>
 </section>
@@ -729,7 +730,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
   </div>
   <div id="g-pv" class="pvw" hidden>
     <div class="ehead"><div class="eh1"><b>A3 列印預覽</b><button class="btn sm close" id="g-pvback">‹ 返回</button></div>
-      <div class="eh2"><button class="btn pri" id="g-print">列印 / 存 PDF</button></div></div>
+      <div class="eh2"><button class="btn pri" id="g-print">產生 PDF</button></div></div>
     <div class="sheet a3" id="g-sheet"></div>
   </div>
 </section>
@@ -813,7 +814,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
 
   <div id="f-pv" class="pvw" hidden>
     <div class="ehead"><div class="eh1"><b id="f-pvt">預覽</b><button class="btn sm close" id="f-pvback">‹ 返回</button></div>
-      <div class="eh2"><select id="f-pvv" aria-label="通知廠商" style="max-width:240px"></select><button class="btn pri" id="f-print">列印 / 存 PDF</button></div></div>
+      <div class="eh2"><select id="f-pvv" aria-label="通知廠商" style="max-width:240px"></select><button class="btn pri" id="f-print">產生 PDF</button></div></div>
     <div class="sheet" id="f-sheet"></div>
   </div>
 </section>
@@ -855,6 +856,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
   </div>
 </section>
 
+<div id="pdfbar" class="pdfbar noprint" hidden role="dialog" aria-label="PDF 已做好"><b>PDF 已做好</b><small id="pdf-name"></small><div class="acts"><button class="btn pri" id="pdf-share">分享／儲存 PDF</button><button class="btn" id="pdf-open">開啟</button><button class="btn" id="pdf-x">關閉</button></div></div>
 <div class="toast" id="toast" role="status"></div>
 <script type="text/plain" id="i-lib">
 柱鋼筋
@@ -1374,7 +1376,41 @@ async function download(name,text){
   if(dl){try{await dl.save({filename:name,data:text});return}catch(e){toast('下載已取消');return}}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.append(a);a.click();a.remove();toast('已匯出 '+name)}catch(e){toast('此環境無法下載')}
 }
-const doPrint=()=>{try{window.print()}catch(e){}setTimeout(()=>toast('若沒跳出列印視窗，部署成網站後即可使用'),600)};
+/* PDF：在頁面內把預覽表單轉成 PDF 檔，再用分享（iPhone 可存到檔案、傳 LINE）或下載 */
+const loadJs1=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{s.remove();rej()};document.head.append(s)});
+const loadJs=async(src,g)=>{if(window[g])return;const f=src.split('/').pop();try{await loadJs1('lib/'+f)}catch(e){}if(!window[g])await loadJs1(src)};
+let pdfBusy=false,pdfFile=null,pdfUrl='';
+async function doPrint(){if(pdfBusy)return;const sh=document.querySelector('.view.on .pvw:not([hidden]) .sheet');if(!sh){toast('找不到要輸出的表單');return}
+  pdfBusy=true;toast('正在產生 PDF，請稍等…');let box=null;
+  try{await loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','html2canvas');await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','jspdf');
+    const a3=sh.classList.contains('a3'),W=a3?1500:794;
+    box=document.createElement('div');box.style.cssText=`position:fixed;left:-20000px;top:0;width:${W}px;background:#fff`;
+    const cl=sh.cloneNode(true);cl.removeAttribute('id');cl.style.cssText=`margin:0;max-width:none;width:${W}px;box-shadow:none;padding:28px 32px;overflow:visible`;box.append(cl);document.body.append(box);
+    {const cx=document.createElement('canvas').getContext('2d',{willReadFrequently:true}),mem={},rgb=v=>{if(!(v in mem)){cx.clearRect(0,0,1,1);cx.fillStyle='#000';cx.fillStyle=v;cx.fillRect(0,0,1,1);const d=cx.getImageData(0,0,1,1).data;mem[v]=`rgba(${d[0]},${d[1]},${d[2]},${(d[3]/255).toFixed(3)})`}return mem[v]};
+      for(const el of [cl,...cl.querySelectorAll('*')]){const cs=getComputedStyle(el);for(const[k,c]of[['backgroundColor','background-color'],['color','color'],['borderTopColor','border-top-color'],['borderRightColor','border-right-color'],['borderBottomColor','border-bottom-color'],['borderLeftColor','border-left-color']])if(/color\(|color-mix|oklch|oklab|lab\(|lch\(/.test(cs[k]))el.style.setProperty(c,rgb(cs[k]))}}
+    await Promise.all([...cl.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
+    const t0=cl.getBoundingClientRect().top,H=cl.getBoundingClientRect().height;
+    const cuts=[...cl.querySelectorAll('tr,img,figure,.sign,p,h1,.lh,.gr,.gh,.rec')].map(e=>e.getBoundingClientRect().bottom-t0).filter(y=>y>0);
+    const sc=Math.min(2,Math.sqrt(14e6/(W*H)));
+    const cv=await html2canvas(cl,{scale:sc,backgroundColor:'#ffffff',logging:false,windowWidth:W});
+    box.remove();box=null;
+    const pdf=new window.jspdf.jsPDF({orientation:a3?'landscape':'portrait',unit:'mm',format:a3?'a3':'a4'});
+    const pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight(),m=8,k=(pw-2*m)/W,pageH=(ph-2*m)/k;
+    let y=0,first=true;
+    while(y<H-2){let end=Math.min(H,y+pageH);if(end<H){const c=cuts.filter(v=>v>y+pageH*.4&&v<=end+.5).sort((a,b)=>b-a)[0];if(c)end=Math.min(c,y+pageH)}
+      const sy=Math.round(y*sc),hh=Math.max(1,Math.round((end-y)*sc)),pc=document.createElement('canvas');pc.width=cv.width;pc.height=hh;const g=pc.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,pc.width,hh);g.drawImage(cv,0,sy,cv.width,hh,0,0,cv.width,hh);
+      if(!first)pdf.addPage();first=false;pdf.addImage(pc.toDataURL('image/jpeg',.88),'JPEG',m,m,pw-2*m,(end-y)*k);y=end}
+    const nm=((sh.querySelector('h1')||{}).textContent||'表單').replace(/[\\/:*?"<>|\s　]+/g,'').replace(/^將鼎營造/,'')||'表單';
+    pdfFile=new File([pdf.output('blob')],`${nm}_${today()}.pdf`,{type:'application/pdf'});if(pdfUrl)URL.revokeObjectURL(pdfUrl);pdfUrl='';
+    $('#pdf-name').textContent=pdfFile.name+'（'+pdf.internal.getNumberOfPages()+' 頁）';$('#pdfbar').hidden=false}
+  catch(e){toast('PDF 產生失敗：第一次使用需要連網，請連上網路再試')}
+  finally{if(box)box.remove();pdfBusy=false}}
+$('#pdf-share').onclick=async()=>{const f=pdfFile;if(!f)return;
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
+  if(dl){try{await dl.save({filename:f.name,data:f});return}catch(e){return}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove()}catch(e){toast('此環境無法下載')}};
+$('#pdf-open').onclick=()=>{if(!pdfFile)return;pdfUrl=pdfUrl||URL.createObjectURL(pdfFile);const w=window.open(pdfUrl,'_blank');if(!w)location.href=pdfUrl};
+$('#pdf-x').onclick=()=>{$('#pdfbar').hidden=true};
 
 /* photos: shrink to keep storage small */
 const shrink=(f,m=900,qq=.6)=>new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',qq))};im.onerror=()=>res(null);im.src=r.result};r.readAsDataURL(f)});
