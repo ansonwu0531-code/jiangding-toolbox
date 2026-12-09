@@ -280,7 +280,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
   <div class="wrap">
     <nav class="list" id="tools"></nav>
     <p style="text-align:center;margin-top:14px"><a class="btn sm" href="#site" id="bk-go">資料備份與搬移</a></p>
-    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-09d（含人力派遣、產生 PDF、資料備份）</p>
+    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-09e（含人力派遣、產生 PDF、資料備份、每日備份提醒）</p>
     <p class="note">所有資料只存在這台裝置的瀏覽器中，換手機或清除瀏覽資料會不見，請定期匯出備份。</p>
   </div>
 </section>
@@ -872,6 +872,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
   </div>
 </section>
 
+<div id="bkbar" class="pdfbar noprint" hidden role="dialog" aria-label="備份提醒"><b>今天還沒備份資料</b><small id="bk-last"></small><div class="acts"><button class="btn pri" id="bkbar-go">現在備份</button><button class="btn" id="bkbar-x">稍後</button></div></div>
 <div id="pdfbar" class="pdfbar noprint" hidden role="dialog" aria-label="PDF 已做好"><b>PDF 已做好</b><small id="pdf-name"></small><div class="acts"><button class="btn pri" id="pdf-share">分享／儲存 PDF</button><button class="btn" id="pdf-open">開啟</button><button class="btn" id="pdf-x">關閉</button></div></div>
 <div class="toast" id="toast" role="status"></div>
 <script type="text/plain" id="i-lib">
@@ -1423,9 +1424,10 @@ async function doPrint(){if(pdfBusy)return;const sh=document.querySelector('.vie
   finally{if(box)box.remove();pdfBusy=false}}
 const offerFile=(f,t,info)=>{pdfFile=f;if(pdfUrl)URL.revokeObjectURL(pdfUrl);pdfUrl='';$('#pdfbar b').textContent=t;$('#pdf-name').textContent=info;$('#pdf-share').textContent=/pdf$/i.test(f.name)?'分享／儲存 PDF':'分享／儲存備份檔';$('#pdfbar').hidden=false};
 $('#pdf-share').onclick=async()=>{const f=pdfFile;if(!f)return;
-  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
-  if(dl){try{await dl.save({filename:f.name,data:f});return}catch(e){return}}
-  try{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove()}catch(e){toast('此環境無法下載')}};
+  const done=()=>{if(/\.json$/i.test(f.name)){save('lastbk',today());$('#bkbar').hidden=true;$('#pdfbar').hidden=true;toast('已備份，明天再提醒你');if(typeof bkInfo==='function')bkInfo()}};
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});done();return}}catch(e){if(e&&e.name==='AbortError')return}
+  if(dl){try{await dl.save({filename:f.name,data:f});done();return}catch(e){return}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();done()}catch(e){toast('此環境無法下載')}};
 $('#pdf-open').onclick=()=>{if(!pdfFile)return;pdfUrl=pdfUrl||URL.createObjectURL(pdfFile);const w=window.open(pdfUrl,'_blank');if(!w)location.href=pdfUrl};
 $('#pdf-x').onclick=()=>{$('#pdfbar').hidden=true};
 
@@ -2182,7 +2184,12 @@ showL('home');showG('home');
   BOQ=boqOf();listL();drawG()})();
 
 /* ===== 資料備份與搬移 ===== */
-const bkInfo=async()=>{await dbReady;let n=0;for(const st of STORES)n+=(await DB.all(st)).length;$('#bk-info').textContent=`這裡目前有 ${sites.length} 個工地、${n} 筆紀錄。`};
+const bkInfo=async()=>{await dbReady;let n=0;for(const st of STORES)n+=(await DB.all(st)).length;$('#bk-info').textContent=`這裡目前有 ${sites.length} 個工地、${n} 筆紀錄。${bkLast()}。`};
+const bkLast=()=>{const d=load('lastbk','');return d?'上次備份：'+wday(d)+(dayN(d,today())?`（${dayN(d,today())} 天前）`:'（今天）'):'還沒有備份過'};
+$('#bkbar-go').onclick=()=>{$('#bkbar').hidden=true;$('#bk-out').click()};
+$('#bkbar-x').onclick=()=>{$('#bkbar').hidden=true};
+(async()=>{await dbReady;if(load('lastbk','')===today())return;let n=0;for(const st of STORES)n+=(await DB.all(st)).filter(r=>!r.sample).length;
+  if(n){$('#bk-last').textContent=bkLast()+'。按「現在備份」，再存到「檔案」或傳 LINE 給自己，換手機或清掉資料時才救得回來。';setTimeout(()=>{if($('#pdfbar').hidden)$('#bkbar').hidden=false},1500)}})();
 $('#bk-go').onclick=()=>setTimeout(()=>{$('#bk').scrollIntoView({behavior:'smooth'});bkInfo()},80);
 $('#bk-out').onclick=async()=>{toast('正在整理資料…');await dbReady;const ls={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('jd-'))ls[k.slice(3)]=localStorage.getItem(k)}
   const db={};let n=0;for(const st of STORES){db[st]=await DB.all(st);n+=db[st].length}
