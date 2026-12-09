@@ -279,7 +279,8 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
   </header>
   <div class="wrap">
     <nav class="list" id="tools"></nav>
-    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-09c（含人力派遣、產生 PDF）</p>
+    <p style="text-align:center;margin-top:14px"><a class="btn sm" href="#site" id="bk-go">資料備份與搬移</a></p>
+    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-09d（含人力派遣、產生 PDF、資料備份）</p>
     <p class="note">所有資料只存在這台裝置的瀏覽器中，換手機或清除瀏覽資料會不見，請定期匯出備份。</p>
   </div>
 </section>
@@ -288,6 +289,12 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
   <div class="bar"><a href="#">‹ 首頁</a><h2>工地基本資料</h2></div>
   <div class="wrap">
     <div class="panel"><h3>我的工地</h3><div id="s-list"></div></div>
+    <div class="panel" id="bk">
+      <h3>資料備份與搬移</h3>
+      <p class="hint" style="margin-top:0">資料只存在「這個網址＋這支手機」裡。換網址、換手機，或從主畫面 App 改用 Safari 開，看到的都是另一份。要搬資料：在舊的地方按「匯出備份檔」，到新的地方按「匯入備份檔」。匯入只會加入資料，不會刪掉現有的。</p>
+      <div class="acts"><button class="btn pri" id="bk-out">匯出備份檔</button><label class="btn" for="bk-file">匯入備份檔</label><input type="file" id="bk-file" accept=".json,application/json" hidden></div>
+      <p class="hint" id="bk-info"></p>
+    </div>
     <div class="panel">
       <h3 id="s-title">新增工地</h3>
       <div class="sform" id="s-form"></div>
@@ -1374,7 +1381,7 @@ document.querySelectorAll('.tool.soon').forEach(a=>a.onclick=e=>{e.preventDefaul
 
 /* routing */
 const VIEWS=['site','inspect','plan','daily','check','defect','rebar','log','gantt'];
-const route=()=>{const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'home';document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));scrollTo(0,0);if(v!=='daily')document.body.classList.remove('pvon');if(v==='check')sizeSig();if(v==='gantt'){drawG();requestAnimationFrame(gToday)}if(v==='log'&&!$('#l-ed').hidden)requestAnimationFrame(sizeLSig)};
+const route=()=>{const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'home';document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));scrollTo(0,0);if(v!=='daily')document.body.classList.remove('pvon');if(v==='check')sizeSig();if(v==='site')bkInfo();if(v==='gantt'){drawG();requestAnimationFrame(gToday)}if(v==='log'&&!$('#l-ed').hidden)requestAnimationFrame(sizeLSig)};
 addEventListener('hashchange',route);
 
 /* export helpers */
@@ -1411,9 +1418,10 @@ async function doPrint(){if(pdfBusy)return;const sh=document.querySelector('.vie
       if(!first)pdf.addPage();first=false;pdf.addImage(pc.toDataURL('image/jpeg',.88),'JPEG',m,m,pw-2*m,(end-y)*k);y=end}
     const nm=((sh.querySelector('h1')||{}).textContent||'表單').replace(/[\\/:*?"<>|\s　]+/g,'').replace(/^將鼎營造/,'')||'表單';
     pdfFile=new File([pdf.output('blob')],`${nm}_${today()}.pdf`,{type:'application/pdf'});if(pdfUrl)URL.revokeObjectURL(pdfUrl);pdfUrl='';
-    $('#pdf-name').textContent=pdfFile.name+'（'+pdf.internal.getNumberOfPages()+' 頁）';$('#pdfbar').hidden=false}
+    offerFile(pdfFile,'PDF 已做好',pdfFile.name+'（'+pdf.internal.getNumberOfPages()+' 頁）')}
   catch(e){toast('PDF 產生失敗：第一次使用需要連網，請連上網路再試')}
   finally{if(box)box.remove();pdfBusy=false}}
+const offerFile=(f,t,info)=>{pdfFile=f;if(pdfUrl)URL.revokeObjectURL(pdfUrl);pdfUrl='';$('#pdfbar b').textContent=t;$('#pdf-name').textContent=info;$('#pdf-share').textContent=/pdf$/i.test(f.name)?'分享／儲存 PDF':'分享／儲存備份檔';$('#pdfbar').hidden=false};
 $('#pdf-share').onclick=async()=>{const f=pdfFile;if(!f)return;
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
   if(dl){try{await dl.save({filename:f.name,data:f});return}catch(e){return}}
@@ -2172,6 +2180,30 @@ showL('home');showG('home');
       try{await DB.put(r,'log');logs=await DB.all('log')}catch(e){}}
     save('lgseed',1)}
   BOQ=boqOf();listL();drawG()})();
+
+/* ===== 資料備份與搬移 ===== */
+const bkInfo=async()=>{await dbReady;let n=0;for(const st of STORES)n+=(await DB.all(st)).length;$('#bk-info').textContent=`這裡目前有 ${sites.length} 個工地、${n} 筆紀錄。`};
+$('#bk-go').onclick=()=>setTimeout(()=>{$('#bk').scrollIntoView({behavior:'smooth'});bkInfo()},80);
+$('#bk-out').onclick=async()=>{toast('正在整理資料…');await dbReady;const ls={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('jd-'))ls[k.slice(3)]=localStorage.getItem(k)}
+  const db={};let n=0;for(const st of STORES){db[st]=await DB.all(st);n+=db[st].length}
+  const f=new File([JSON.stringify({app:'jiangding',v:1,at:new Date().toISOString(),ls,db})],`將鼎工具箱備份_${today()}.json`,{type:'application/json'});
+  offerFile(f,'備份檔已做好',`${sites.length} 個工地、${n} 筆紀錄（${(f.size/1048576).toFixed(1)} MB）。存到「檔案」或傳 LINE 給自己，再到新的地方匯入。`)};
+$('#bk-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let B;
+  try{B=JSON.parse(await f.text());if(B.app!=='jiangding')throw 0}catch(x){toast('這不是將鼎工具箱的備份檔');return}
+  toast('匯入中…');await dbReady;let add=0;
+  const P=v=>{try{return JSON.parse(v)}catch(x){return v}};
+  /* 兩邊都有「範例工地」時合併成同一個，不重複出現 */
+  const ls0=B.ls||{},bsi=P(ls0.sites)||[],bsam=bsi.find(x=>x.sample),lsam=sites.find(x=>x.sample),remap={};
+  if(bsam&&lsam&&bsam.id!==lsam.id){remap[bsam.id]=lsam.id;ls0.sites=JSON.stringify(bsi.filter(x=>x!==bsam));if(P(ls0.site)===bsam.id)ls0.site=JSON.stringify(lsam.id);if(ls0['boq:'+bsam.id]){ls0['boq:'+lsam.id]=ls0['boq:'+bsam.id];delete ls0['boq:'+bsam.id]}
+    for(const st of STORES){const a=((B.db||{})[st]||[]).filter(r=>!(r.sample&&remap[r.site]));a.forEach(r=>{if(remap[r.site])r.site=remap[r.site]});if(B.db)B.db[st]=a}}
+  for(const st of STORES){const have=new Map((await DB.all(st)).map(r=>[r.id,r]));for(const r of (B.db||{})[st]||[]){const o=have.get(r.id);if(!o||(r.saved||'')>(o.saved||'')){try{await DB.put(r,st);add++}catch(x){toast('手機空間不足，部分資料沒匯入');break}}}}
+  for(const[k,raw]of Object.entries(B.ls||{})){if(k==='site')continue;const b=P(raw),l=load(k,undefined);
+    if(l===undefined||l===null){save(k,b);continue}
+    if(k.startsWith('boq:')){if(!(l.items||[]).length&&(b.items||[]).length)save(k,b);continue}
+    if(Array.isArray(l)&&Array.isArray(b)){if(b.every(x=>x&&typeof x==='object'&&x.id)){const ids=new Set(l.map(x=>x&&x.id));save(k,[...l,...b.filter(x=>!ids.has(x.id))])}else if(b.every(x=>typeof x!=='object'))save(k,[...new Set([...l,...b])])}}
+  /* 只有範例工地時，改成目前工地為備份裡的工地 */
+  const bs=P((B.ls||{}).sites)||[],bc=P((B.ls||{}).site);if(site().sample&&bs.some(x=>x.id===bc))save('site',bc);
+  toast(`已匯入 ${add} 筆紀錄，重新載入中…`);setTimeout(()=>location.reload(),1200)};
 
 /* ===== rebar ===== */
 const RB=[['#3','D10',9.53,0.7133,0.560],['#4','D13',12.7,1.267,0.994],['#5','D16',15.9,1.986,1.56],['#6','D19',19.1,2.865,2.25],['#7','D22',22.2,3.871,3.04],['#8','D25',25.4,5.067,3.98],['#9','D29',28.7,6.469,5.08],['#10','D32',32.2,8.143,6.39],['#11','D36',35.8,10.07,7.90]];

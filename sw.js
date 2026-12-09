@@ -1,6 +1,6 @@
 // 將鼎工具箱 offline cache. Page itself: network first (always newest when online), cache when offline.
 // Other files: cache first, refreshed in the background.
-const V='jd-v6';
+const V='jd-v7';
 const SHELL=['./','./index.html','./logo.png','./icon.png','./icon-192.png','./icon-512.png','./manifest.json','./lib/html2canvas.min.js','./lib/jspdf.umd.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
