@@ -263,6 +263,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
 
 .pdfbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(94vw,520px);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px #0004;padding:14px 16px;z-index:30}.pdfbar b{display:block;font-size:17px}.pdfbar small{display:block;color:var(--mute);font-size:13px;word-break:break-all}.pdfbar .acts{margin-top:10px}
 .agr{border-top:1px solid var(--line);padding-top:4px;margin-top:8px}.agr:first-child{border-top:0}.agr textarea{margin-top:6px;min-height:64px}
+.spick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:4px}.spick select{font-weight:700}.spick a.btn{text-decoration:none}.saddr{margin:4px 0 8px;font-size:13px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}table{font-size:13px}}
 @media print{.bar,.acts,.noprint,.cover,.toast{display:none!important}body{background:#fff;color:#000}.panel{border:0}.view:not(.on){display:none}}
@@ -280,7 +281,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
   <div class="wrap">
     <nav class="list" id="tools"></nav>
     <p style="text-align:center;margin-top:14px"><a class="btn sm" href="#site" id="bk-go">資料備份與搬移</a></p>
-    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-09g（含人力派遣、產生 PDF、資料備份、每日備份提醒）</p>
+    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-09h（含人力派遣、產生 PDF、資料備份、每日備份提醒）</p>
     <p class="note">所有資料只存在這台裝置的瀏覽器中，換手機或清除瀏覽資料會不見，請定期匯出備份。</p>
   </div>
 </section>
@@ -308,7 +309,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
     <div class="bar"><a href="#">‹ 首頁</a><h2>工地每日紀錄</h2></div>
     <div class="wrap">
       <div class="panel">
-        <div class="cursite">目前工地：<b id="d-site"></b> <a href="#">在首頁切換</a></div>
+        <b id="d-site" hidden></b><div class="spick"><select id="d-ssel" aria-label="選擇工地"></select><a class="btn sm" id="d-map" target="_blank" rel="noopener">看位置</a></div><p class="saddr" id="d-addr"></p>
         <div class="acts"><button class="btn pri" id="d-new">＋ 寫今天的紀錄</button></div>
       </div>
       <div class="panel"><h3>已存紀錄</h3><div id="d-list"></div>
@@ -637,7 +638,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
     <div class="bar"><a href="#">‹ 首頁</a><h2>施工日誌</h2></div>
     <div class="wrap">
       <div class="panel">
-        <h3 class="sec">施工日誌 <span class="badge" id="l-site"></span></h3>
+        <h3 class="sec">施工日誌 <span class="badge" id="l-site" hidden></span></h3><div class="spick"><select id="l-ssel" aria-label="選擇工地"></select><a class="btn sm" id="l-map" target="_blank" rel="noopener">看位置</a></div><p class="saddr" id="l-addr"></p>
         <div class="pills" id="l-kpi"></div>
         <div class="acts"><button class="btn pri" id="l-new">＋ 寫今天的日誌</button><button class="btn" id="l-boqbtn">標單（<span id="l-boqn">0</span> 項）</button><button class="btn y" id="l-export">匯出 Excel（CSV）</button></div>
         <p class="hint" id="l-noboq" hidden>還沒有標單：先按「標單」匯入，每日完成數量才能自動累計。</p>
@@ -723,7 +724,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
     <div class="bar"><a href="#">‹ 首頁</a><h2>施工進度表</h2></div>
     <div class="wrap wide">
       <div class="panel">
-        <h3 class="sec">施工進度表 <span class="badge" id="g-site"></span></h3>
+        <h3 class="sec">施工進度表 <span class="badge" id="g-site" hidden></span></h3><div class="spick"><select id="g-ssel" aria-label="選擇工地"></select><a class="btn sm" id="g-map" target="_blank" rel="noopener">看位置</a></div><p class="saddr" id="g-addr"></p>
         <div class="pills" id="g-kpi"></div>
         <p class="hint" id="g-noboq" hidden>還沒有標單。請先到「施工日誌」→「標單」匯入，這裡就會依標單項目排出甘特圖。</p>
         <div class="acts">
@@ -1553,7 +1554,10 @@ ${r.photos.length?`<div class="pg">${r.photos.map(p=>`<img src="${p}" alt="">`).
 $('#d-prev').onclick=()=>{D.proj=D.proj||site().name;$('#d-sheet').innerHTML=sheet(D);showD('pv')};
 $('#d-pvback').onclick=()=>showD('ed');
 $('#d-print').onclick=doPrint;
-const listD=()=>{$('#d-site').textContent=site().name;const l=daily.filter(inSite).sort((a,b)=>b.date.localeCompare(a.date));
+const sitePick=x=>{const sel=$('#'+x+'-ssel');if(!sel)return;sel.innerHTML=sites.map(s=>`<option value="${s.id}">${esc(s.name)||'未命名工地'}</option>`).join('');sel.value=cur;
+  sel.onchange=e=>{setSite(e.target.value);toast('已切換到 '+site().name)};const a=site().addr||'',m=$('#'+x+'-map');m.hidden=!a;if(a)m.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a);
+  $('#'+x+'-addr').textContent=a?'地址：'+a+(site().manager?' · 工地主任 '+site().manager:''):'還沒填地址，到「工地基本資料」補上就能看位置'};
+const listD=()=>{$('#d-site').textContent=site().name;sitePick('d');const l=daily.filter(inSite).sort((a,b)=>b.date.localeCompare(a.date));
   $('#d-list').innerHTML=l.length?l.map(r=>`<div class="rec"><span class="t"><b>${esc(wday(r.date))}</b> ${esc(r.proj)}${r.sample?' <span class="tag">範例</span>':''}<small>${esc(r.wam||'—')}／${esc(r.wpm||'—')} · ${esc(r.stat||'正常施工')} · ${agSum(r)?'派遣 '+agSum(r)+' 人 · ':''}出工 ${crewSum(r)} 人 · 照片 ${r.photos.length} 張${r.who?' · '+esc(r.who):''}</small></span><button class="btn sm" data-e="${r.id}">開啟</button></div>`).join(''):'<p class="empty">還沒有紀錄，按上面的按鈕開始</p>';
   $('#d-list').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>openD(structuredClone(daily.find(r=>r.id===b.dataset.e))))};
 $('#d-export').onclick=()=>{const rows=[['日期','星期','工程名稱','上午天氣','下午天氣','施工狀態','人力派遣','派遣合計','出工明細','出工合計','機具','今日施作項目','異常與待處理','明日預定','照片數','填寫人']];daily.filter(inSite).sort((a,b)=>a.date.localeCompare(b.date)).forEach(r=>rows.push([r.date,WD[new Date(r.date+'T00:00').getDay()],r.proj,r.wam,r.wpm,r.stat||'正常施工',(r.ag||[]).map(a=>a.t+' '+a.n+'人'+(a.w?'：'+a.w:'')).join('；'),agSum(r),r.crew.map(c=>c.t+' '+c.n).join('、'),crewSum(r),r.equip.map(c=>c.t+' '+c.n).join('、'),r.work,r.issue,r.plan||'',r.photos.length,r.who||'']));download('將鼎_每日紀錄_'+site().name+'_'+today()+'.csv',csv(rows))};
@@ -2129,7 +2133,7 @@ ${crew.length?`<tr><td colspan="8">本日出工合計 ${num(crew.reduce((a,c)=>a
 $('#l-prev').onclick=()=>{$('#l-sheet').innerHTML=logSheet(L);showL('pv')};
 $('#l-pvback').onclick=()=>showL('ed');
 $('#l-print').onclick=doPrint;
-function listL(){BOQ=boqOf();$('#l-site').textContent=site().name;$('#l-boqn').textContent=workItems().length;$('#l-noboq').hidden=!!BOQ.items.length;
+function listL(){BOQ=boqOf();$('#l-site').textContent=site().name;sitePick('l');$('#l-boqn').textContent=workItems().length;$('#l-noboq').hidden=!!BOQ.items.length;
   const l=siteLogs(),t=today(),pp=planPct(t),ap=actPct(cumMap(t,null));
   $('#l-kpi').innerHTML=`<span>日誌 <b>${l.length}</b> 份</span><span>預定進度 <b>${pct(pp)}</b></span><span class="${ap!=null&&pp!=null&&ap+.5<pp?'p1':'p2'}">實際進度 <b>${pct(ap)}</b></span>`;
   const ld=new Set(l.map(r=>r.date)),pend=[...new Set(daily.filter(r=>inSite(r)&&!r.sample&&!ld.has(r.date)).map(r=>r.date))].map(d=>({date:d,pend:1})),all=[...l,...pend].sort((a,b)=>b.date.localeCompare(a.date));
@@ -2156,7 +2160,7 @@ function ganttHTML(px,onlyw){const[A,B]=gRange(),W=(dayN(A,B)+1)*px,t=today(),cm
     const a=+i.qty?Math.min(100,100*(cm[i.id]||0)/i.qty):0,pf=planFrac(i,t),late=pf!=null&&a+.5<pf*100;
     const bar=i.ps&&i.pe?`<span class="gb" style="left:${dayN(A,i.ps)*px}px;width:${(dayN(i.ps,i.pe)+1)*px}px"><i style="width:${a}%"></i></span>`:'';
     return`<div class="gr" data-g="${i.id}"><div class="gl" role="button" tabindex="0" title="${esc(i.name)}"><span class="t">${esc(i.no)} ${esc(i.name)}</span><span class="p${late?' bad':''}">${a.toFixed(0)}%${pf!=null?'／'+(pf*100).toFixed(0)+'%':''}</span></div><div class="gt" style="width:${W}px">${grid}${bar}${tl}</div></div>`}).join('')}
-function drawG(){BOQ=boqOf();$('#g-site').textContent=site().name;const w=workItems();$('#g-noboq').hidden=!!w.length;['g-auto','g-zin','g-zout','g-today','g-prt'].forEach(k=>$('#'+k).disabled=!w.length);
+function drawG(){BOQ=boqOf();$('#g-site').textContent=site().name;sitePick('g');const w=workItems();$('#g-noboq').hidden=!!w.length;['g-auto','g-zin','g-zout','g-today','g-prt'].forEach(k=>$('#'+k).disabled=!w.length);
   const t=today(),pp=planPct(t),ap=actPct(cumMap(t,null)),sc=w.filter(i=>i.ps&&i.pe).length;
   $('#g-kpi').innerHTML=w.length?`<span>預定進度 <b>${pct(pp)}</b></span><span class="${ap!=null&&pp!=null&&ap+.5<pp?'p1':'p2'}">實際進度 <b>${pct(ap)}</b></span>${ap!=null&&pp!=null?`<span>${ap>=pp?'超前':'落後'} <b>${Math.abs(ap-pp).toFixed(2)}%</b></span>`:''}<span>已排程 <b>${sc}</b>／${w.length} 項</span>`:'';
   $('#g-wrap').hidden=!w.length;$('#g-chart').innerHTML=w.length?ganttHTML(gz,$('#g-onlyw').checked):'';if(!w.length)$('#g-edit').hidden=true;
