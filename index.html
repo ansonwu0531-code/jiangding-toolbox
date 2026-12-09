@@ -280,7 +280,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
   <div class="wrap">
     <nav class="list" id="tools"></nav>
     <p style="text-align:center;margin-top:14px"><a class="btn sm" href="#site" id="bk-go">資料備份與搬移</a></p>
-    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-09e（含人力派遣、產生 PDF、資料備份、每日備份提醒）</p>
+    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-09f（含人力派遣、產生 PDF、資料備份、每日備份提醒）</p>
     <p class="note">所有資料只存在這台裝置的瀏覽器中，換手機或清除瀏覽資料會不見，請定期匯出備份。</p>
   </div>
 </section>
@@ -2192,12 +2192,14 @@ $('#bkbar-x').onclick=()=>{$('#bkbar').hidden=true};
   if(n){$('#bk-last').textContent=bkLast()+'。按「現在備份」，再存到「檔案」或傳 LINE 給自己，換手機或清掉資料時才救得回來。';setTimeout(()=>{if($('#pdfbar').hidden)$('#bkbar').hidden=false},1500)}})();
 $('#bk-go').onclick=()=>setTimeout(()=>{$('#bk').scrollIntoView({behavior:'smooth'});bkInfo()},80);
 $('#bk-out').onclick=async()=>{toast('正在整理資料…');await dbReady;const ls={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('jd-'))ls[k.slice(3)]=localStorage.getItem(k)}
+  for(const k of ['sites','site','vendors','agencies','ctpl','who','gz','lastbk',...sites.map(x=>'boq:'+x.id)])if(ls[k]==null){const v=localStorage.getItem('jd-'+k);if(v!=null)ls[k]=v}
+  ls.sites=JSON.stringify(sites);ls.site=JSON.stringify(cur);
   const db={};let n=0;for(const st of STORES){db[st]=await DB.all(st);n+=db[st].length}
   const f=new File([JSON.stringify({app:'jiangding',v:1,at:new Date().toISOString(),ls,db})],`將鼎工具箱備份_${today()}.json`,{type:'application/json'});
   offerFile(f,'備份檔已做好',`${sites.length} 個工地、${n} 筆紀錄（${(f.size/1048576).toFixed(1)} MB）。存到「檔案」或傳 LINE 給自己，再到新的地方匯入。`)};
 $('#bk-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let B;
   try{B=JSON.parse(await f.text());if(B.app!=='jiangding')throw 0}catch(x){toast('這不是將鼎工具箱的備份檔');return}
-  toast('匯入中…');await dbReady;let add=0;
+  toast('匯入中…');await dbReady;let add=0;const ns0=load('sites',[]).length;
   const P=v=>{try{return JSON.parse(v)}catch(x){return v}};
   /* 兩邊都有「範例工地」時合併成同一個，不重複出現 */
   const ls0=B.ls||{},bsi=P(ls0.sites)||[],bsam=bsi.find(x=>x.sample),lsam=sites.find(x=>x.sample),remap={};
@@ -2209,8 +2211,12 @@ $('#bk-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(
     if(k.startsWith('boq:')){if(!(l.items||[]).length&&(b.items||[]).length)save(k,b);continue}
     if(Array.isArray(l)&&Array.isArray(b)){if(b.every(x=>x&&typeof x==='object'&&x.id)){const ids=new Set(l.map(x=>x&&x.id));save(k,[...l,...b.filter(x=>!ids.has(x.id))])}else if(b.every(x=>typeof x!=='object'))save(k,[...new Set([...l,...b])])}}
   /* 只有範例工地時，改成目前工地為備份裡的工地 */
-  const bs=P((B.ls||{}).sites)||[],bc=P((B.ls||{}).site);if(site().sample&&bs.some(x=>x.id===bc))save('site',bc);
-  toast(`已匯入 ${add} 筆紀錄，重新載入中…`);setTimeout(()=>location.reload(),1200)};
+  /* 紀錄裡有、但工地清單沒有的工地，自動補回來（名稱取自紀錄） */
+  {const ss=load('sites',[]),ids=new Set(ss.map(x=>x.id)),miss={};for(const st of STORES)for(const r of await DB.all(st))if(r.site&&!ids.has(r.site))miss[r.site]=miss[r.site]||r.proj||'';
+    for(const[id,nm]of Object.entries(miss))ss.push({id,name:nm||'匯入的工地',contractor:'將鼎營造',note:'由備份匯入，請補填基本資料'});if(Object.keys(miss).length)save('sites',ss)}
+  const ss2=load('sites',[]),bs=P((B.ls||{}).sites)||[],bc=P((B.ls||{}).site);
+  if(site().sample){const t=ss2.find(x=>x.id===bc&&!x.sample)||ss2.find(x=>!x.sample);if(t)save('site',t.id)}
+  toast(`已匯入 ${add} 筆紀錄、${ss2.length-ns0} 個工地，重新載入中…`);setTimeout(()=>location.reload(),1200)};
 
 /* ===== rebar ===== */
 const RB=[['#3','D10',9.53,0.7133,0.560],['#4','D13',12.7,1.267,0.994],['#5','D16',15.9,1.986,1.56],['#6','D19',19.1,2.865,2.25],['#7','D22',22.2,3.871,3.04],['#8','D25',25.4,5.067,3.98],['#9','D29',28.7,6.469,5.08],['#10','D32',32.2,8.143,6.39],['#11','D36',35.8,10.07,7.90]];
