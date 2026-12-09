@@ -280,7 +280,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
   <div class="wrap">
     <nav class="list" id="tools"></nav>
     <p style="text-align:center;margin-top:14px"><a class="btn sm" href="#site" id="bk-go">資料備份與搬移</a></p>
-    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-09f（含人力派遣、產生 PDF、資料備份、每日備份提醒）</p>
+    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-09g（含人力派遣、產生 PDF、資料備份、每日備份提醒）</p>
     <p class="note">所有資料只存在這台裝置的瀏覽器中，換手機或清除瀏覽資料會不見，請定期匯出備份。</p>
   </div>
 </section>
@@ -675,7 +675,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
         <div class="wl"><span>上午</span><div class="chips" id="l-wam"></div></div>
         <div class="wl"><span>下午</span><div class="chips" id="l-wpm"></div></div>
         <div class="tinfo" id="l-tinfo"></div>
-        <div class="acts"><button class="btn sm" id="l-fromdaily">帶入當天「工地每日紀錄」的天氣、人員、機具、施作內容</button></div>
+        <div class="acts"><button class="btn sm" id="l-fromdaily">重新帶入當天「工地每日紀錄」（只補空白，不覆蓋）</button></div>
       </div>
       <div class="panel">
         <h3 class="sec">一、施工項目及完成數量</h3>
@@ -1382,7 +1382,7 @@ document.querySelectorAll('.tool.soon').forEach(a=>a.onclick=e=>{e.preventDefaul
 
 /* routing */
 const VIEWS=['site','inspect','plan','daily','check','defect','rebar','log','gantt'];
-const route=()=>{const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'home';document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));scrollTo(0,0);if(v!=='daily')document.body.classList.remove('pvon');if(v==='check')sizeSig();if(v==='site')bkInfo();if(v==='gantt'){drawG();requestAnimationFrame(gToday)}if(v==='log'&&!$('#l-ed').hidden)requestAnimationFrame(sizeLSig)};
+const route=()=>{const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'home';document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));scrollTo(0,0);if(v!=='daily')document.body.classList.remove('pvon');if(v==='check')sizeSig();if(v==='site')bkInfo();if(v==='gantt'){drawG();requestAnimationFrame(gToday)}if(v==='log'){if($('#l-ed').hidden)listL();else requestAnimationFrame(sizeLSig)}};
 addEventListener('hashchange',route);
 
 /* export helpers */
@@ -1562,7 +1562,7 @@ D=blankD();showD('home');
   if(DB.db){const old=load('daily',null);if(old&&old.length){try{for(const r of old)await DB.put(r);localStorage.removeItem('jd-daily')}catch(e){}}}
   daily=await DB.all();
   if(!daily.length&&!load('seeded',0)){await DB.put({id:uid(),date:today(),proj:'將鼎示範工程',wam:'晴',wpm:'多雲',stat:'正常施工',crew:[{t:'鋼筋工',n:8},{t:'模板工',n:6},{t:'水電工',n:2}],equip:[{t:'吊車',n:1},{t:'挖土機',n:1}],work:'3F 梁柱鋼筋綁紮、B1 牆模組立',issue:'下午短暫陣雨，暫停澆置準備',plan:'3F 柱模板組立',photos:[],who:'',sample:1});save('seeded',1);daily=await DB.all()}
-  listD()})();
+  listD();try{listL()}catch(e){}})();
 
 /* ===== self check ===== */
 const LIB=[];{let cat='',f=null;for(const l of $('#c-lib').textContent.split('\n').map(x=>x.trim())){if(!l)continue;if(l[0]==='#'){cat=l.slice(1);continue}if(l.startsWith('- ')){const [q,s]=l.slice(2).split('｜');f.items.push([q,s||''])}else{f={id:cat+'/'+l,cat,name:l,items:[]};LIB.push(f)}}}
@@ -2055,14 +2055,23 @@ const drawChk=()=>{$('#l-chk').innerHTML=LCHK.map(([k,q])=>`<div><span>${q}</spa
 function fillL(){['date','ext','worknote','safety','test','notify','imp','mgr'].forEach(k=>$('#l-'+k).value=L[k]||'');$('#l-q').value='';
   chipRow($('#l-wam'),WEATHER,L.wam,v=>{L.wam=v;lm()});chipRow($('#l-wpm'),WEATHER,L.wpm,v=>{L.wpm=v;lm()});chipRow($('#l-tech'),['有','無'],L.tech,v=>{L.tech=v;lm()});
   drawChk();drawItems();drawMats();drawLCrew();drawLEquip();tinfo();headL()}
-['date','ext','worknote','safety','test','notify','imp','mgr'].forEach(k=>$('#l-'+k).oninput=e=>{L[k]=e.target.value;lm();if(k==='date'){headL();drawItems();tinfo()}if(k==='ext')tinfo()});
-const fromDaily=quiet=>{const r=daily.filter(x=>inSite(x)&&x.date===L.date).sort((a,b)=>(b.saved||'').localeCompare(a.saved||''))[0];
-  if(!r){if(!quiet)toast(wday(L.date)+' 還沒有工地每日紀錄');return}
-  L.wam=r.wam||L.wam;L.wpm=r.wpm||L.wpm;L.crew=(r.crew||[]).map(c=>({t:c.t,n:c.n}));L.equip=(r.equip||[]).map(c=>({t:c.t,n:c.n}));(r.ag||[]).forEach(a=>L.crew.push({t:a.t+'（派遣）',n:a.n}));{const aw=(r.ag||[]).filter(a=>a.w).map(a=>a.t+'（派遣）：'+a.w).join('\n');const wn=[r.work,aw].filter(Boolean).join('\n');if(wn)L.worknote=wn}if(r.issue&&!L.imp)L.imp=r.issue;
-  if(!quiet)lm();fillL();if(!quiet)toast('已帶入每日紀錄')};
+['date','ext','worknote','safety','test','notify','imp','mgr'].forEach(k=>$('#l-'+k).oninput=e=>{L[k]=e.target.value;lm();if(k==='date'){headL();drawItems();tinfo();fromDaily(true)}if(k==='ext')tinfo()});
+/* 每日紀錄自動彙整進施工日誌：只補空白、不覆蓋已填的內容；同一天有多筆每日紀錄時全部合併 */
+const dailyOf=d=>daily.filter(x=>inSite(x)&&x.date===d).sort((a,b)=>(a.saved||'').localeCompare(b.saved||''));
+const fromDaily=quiet=>{const rs=dailyOf(L.date);if(!rs.length){if(!quiet)toast(wday(L.date)+' 還沒有工地每日紀錄');return false}
+  let ch=false;const add=(arr,t,n)=>{const o=arr.find(c=>c.t===t);if(o){if(!n2(o.n)&&n2(n)){o.n=String(n);ch=true}}else{arr.push({t,n:String(n)});ch=true}};
+  const sum=(key,suf='')=>{const m=new Map();rs.forEach(r=>(r[key]||[]).forEach(c=>{if(c.t)m.set(c.t+suf,(m.get(c.t+suf)||0)+n2(c.n))}));return m};
+  const last=rs[rs.length-1];if(!L.wam&&rs.some(r=>r.wam)){L.wam=[...rs].reverse().find(r=>r.wam).wam;ch=true}if(!L.wpm&&rs.some(r=>r.wpm)){L.wpm=[...rs].reverse().find(r=>r.wpm).wpm;ch=true}
+  sum('ag','（派遣）').forEach((n,t)=>add(L.crew,t,n));sum('crew').forEach((n,t)=>add(L.crew,t,n));sum('equip').forEach((n,t)=>add(L.equip,t,n));
+  const lines=[];rs.forEach(r=>{if(r.work)lines.push(r.work);(r.ag||[]).filter(a=>a.w).forEach(a=>lines.push(a.t+'（派遣）：'+a.w))});
+  const nl=lines.flatMap(x=>x.split('\n')).map(x=>x.trim()).filter(x=>x&&!(L.worknote||'').includes(x));if(nl.length){L.worknote=[L.worknote,...[...new Set(nl)]].filter(Boolean).join('\n');ch=true}
+  const iss=[...new Set(rs.map(r=>r.issue).filter(x=>x&&x!=='無'))].filter(x=>!(L.imp||'').includes(x));if(iss.length){L.imp=[L.imp,...iss].filter(Boolean).join('\n');ch=true}
+  const pl=[...new Set(rs.map(r=>r.plan).filter(Boolean))].filter(x=>!(L.notify||'').includes(x));if(pl.length&&!L.notify){L.notify='明日預定：'+pl.join('；');ch=true}
+  if(ch){lm();fillL()}if(!quiet)toast(ch?'已帶入當天每日紀錄':'每日紀錄的內容都已經在日誌裡了');else if(ch)toast('已自動帶入 '+wday(L.date)+' 的每日紀錄');return ch};
 $('#l-fromdaily').onclick=()=>fromDaily(false);
 const openL=r=>{L=r;L.items=L.items||{};L.chk=L.chk||{};lDirty=false;lArm=0;lDup=0;$('#l-close').textContent='✕ 關閉';fillL();showL('ed')};
 $('#l-new').onclick=()=>{openL(blankL());fromDaily(true)};
+const openLd=d=>{const r=blankL();r.date=d;openL(r);fromDaily(true)};
 $('#l-boqbtn').onclick=()=>{drawBoq();showL('boq')};
 $('#l-bback').onclick=()=>{listL();showL('home')};
 $('#l-close').onclick=()=>{if(lDirty&&!lArm){lArm=1;$('#l-close').textContent='還沒儲存，再按一次關閉';setTimeout(()=>{lArm=0;$('#l-close').textContent='✕ 關閉'},3000);return}lArm=0;listL();showL('home')};
@@ -2123,9 +2132,11 @@ $('#l-print').onclick=doPrint;
 function listL(){BOQ=boqOf();$('#l-site').textContent=site().name;$('#l-boqn').textContent=workItems().length;$('#l-noboq').hidden=!!BOQ.items.length;
   const l=siteLogs(),t=today(),pp=planPct(t),ap=actPct(cumMap(t,null));
   $('#l-kpi').innerHTML=`<span>日誌 <b>${l.length}</b> 份</span><span>預定進度 <b>${pct(pp)}</b></span><span class="${ap!=null&&pp!=null&&ap+.5<pp?'p1':'p2'}">實際進度 <b>${pct(ap)}</b></span>`;
-  $('#l-list').innerHTML=l.length?l.map(r=>{const n=Object.values(r.items||{}).filter(v=>n2(v)).length,cr=(r.crew||[]).reduce((s,c)=>s+n2(c.n),0);
-    return`<div class="rec"><span class="t"><b>${esc(wday(r.date))}</b>${r.sample?' <span class="tag">範例</span>':''}<small>${esc(r.wam||'—')}／${esc(r.wpm||'—')} · 完成 ${n} 項 · 出工 ${cr} 人 · 實際進度 ${pct(actPct(withL(cumMap(r.date,r.id),r)))}${r.sig?' · 已簽章':''}</small></span><button class="btn sm" data-e="${r.id}">開啟</button></div>`}).join(''):'<p class="empty">目前工地還沒有施工日誌</p>';
-  $('#l-list').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>openL(structuredClone(logs.find(r=>r.id===b.dataset.e))))}
+  const ld=new Set(l.map(r=>r.date)),pend=[...new Set(daily.filter(r=>inSite(r)&&!r.sample&&!ld.has(r.date)).map(r=>r.date))].map(d=>({date:d,pend:1})),all=[...l,...pend].sort((a,b)=>b.date.localeCompare(a.date));
+  $('#l-list').innerHTML=all.length?all.map(r=>{if(r.pend){const ds=dailyOf(r.date),cr=ds.reduce((s,x)=>s+crewSum(x)+agSum(x),0);return`<div class="rec"><span class="t"><b>${esc(wday(r.date))}</b> <span class="tag">待建立</span><small>已有每日紀錄${ds.length>1?' '+ds.length+' 筆':''} · 出工 ${cr} 人 · 按「建立」自動帶入</small></span><button class="btn sm pri" data-d="${r.date}">建立</button></div>`}const n=Object.values(r.items||{}).filter(v=>n2(v)).length,cr=(r.crew||[]).reduce((s,c)=>s+n2(c.n),0);
+    return`<div class="rec"><span class="t"><b>${esc(wday(r.date))}</b>${r.sample?' <span class="tag">範例</span>':''}<small>${esc(r.wam||'—')}／${esc(r.wpm||'—')} · 完成 ${n} 項 · 出工 ${cr} 人 · 實際進度 ${pct(actPct(withL(cumMap(r.date,r.id),r)))}${r.sig?' · 已簽章':''}</small></span><button class="btn sm" data-e="${r.id}">開啟</button></div>`}).join(''):'<p class="empty">目前工地還沒有施工日誌，寫了工地每日紀錄就會出現在這裡</p>';
+  $('#l-list').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{openL(structuredClone(logs.find(r=>r.id===b.dataset.e)));fromDaily(true)});
+  $('#l-list').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>openLd(b.dataset.d))}
 $('#l-export').onclick=()=>{const l=siteLogs().reverse();if(!l.length){toast('還沒有日誌可以匯出');return}const w=workItems(),rows=[['日期','星期','上午天氣','下午天氣','項次','施工項目','單位','契約數量','本日完成','累計完成','出工人數','施工概況','實際進度%']];
   l.forEach(r=>{const cm=withL(cumMap(r.date,r.id),r),its=w.filter(i=>n2(r.items?.[i.id])),cr=(r.crew||[]).reduce((s,c)=>s+n2(c.n),0),ap=actPct(cm),base=[r.date,WD[new Date(r.date+'T00:00').getDay()],r.wam,r.wpm];
     (its.length?its:[null]).forEach(i=>rows.push([...base,i?i.no:'',i?i.name:'',i?i.unit:'',i?i.qty:'',i?r.items[i.id]:'',i?cm[i.id]:'',cr,r.worknote,ap==null?'':ap.toFixed(2)]))});
