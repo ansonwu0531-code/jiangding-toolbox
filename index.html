@@ -262,6 +262,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
 @media print{.sheet.a3{overflow:visible}.sheet.a3 .gr{break-inside:avoid}}
 
 .pdfbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(94vw,520px);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px #0004;padding:14px 16px;z-index:30}.pdfbar b{display:block;font-size:17px}.pdfbar small{display:block;color:var(--mute);font-size:13px;word-break:break-all}.pdfbar .acts{margin-top:10px}
+.agr{border-top:1px solid var(--line);padding-top:4px;margin-top:8px}.agr:first-child{border-top:0}.agr textarea{margin-top:6px;min-height:64px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}table{font-size:13px}}
 @media print{.bar,.acts,.noprint,.cover,.toast{display:none!important}body{background:#fff;color:#000}.panel{border:0}.view:not(.on){display:none}}
@@ -320,6 +321,13 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
         <div class="wl"><span>下午</span><div class="chips" id="d-wpm"></div></div>
         <hr class="dash">
         <div class="chips" id="d-stat"></div>
+      </div>
+      <div class="panel">
+        <h3 class="sec">人力派遣</h3>
+        <div class="quick"><span>點一下加入：</span><span class="chips" id="d-agq"></span></div>
+        <div id="d-ag"></div>
+        <div class="acts" style="margin-top:8px"><button class="btn sm" id="d-ag-add">＋ 其他派遣</button></div>
+        <div class="total" id="d-ag-total"></div>
       </div>
       <div class="panel">
         <h3 class="sec">出工</h3>
@@ -1457,7 +1465,7 @@ const DB={db:null,
   async del(id,st='daily'){if(!this.db){save(st,load(st,[]).filter(x=>x.id!==id));return}return this.tx(st,'readwrite',o=>o.delete(id))}};
 const dbReady=DB.open();
 let daily=[],D,dirty=false,closeArm=0;
-const blankD=()=>({id:uid(),date:today(),proj:site().name,site:cur,wam:'',wpm:'',stat:'正常施工',crew:[],equip:[],work:'',issue:'',plan:'',photos:[],who:load('who','')});
+const blankD=()=>({id:uid(),date:today(),proj:site().name,site:cur,wam:'',wpm:'',stat:'正常施工',crew:[],equip:[],work:'',issue:'',plan:'',photos:[],who:load('who',''),ag:[]});
 const crewSum=r=>r.crew.reduce((s,c)=>s+(+c.n||0),0);
 const mark=()=>{dirty=true};
 const chipRow=(el,opts,val,set)=>{el.innerHTML=opts.map(w=>`<button type="button" class="chip${w===val?' on':''}">${w}</button>`).join('');el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.textContent===val?'':b.textContent;set(v);mark();chipRow(el,opts,v,set)})};
@@ -1476,10 +1484,25 @@ const qty=(key,list,qEl,rEl,ph)=>{
 const crewTotal=()=>{$('#d-crew-total').textContent=D.crew.length?'合計出工 '+crewSum(D)+' 人':''};
 const drawCrew=()=>qty('crew',TRADES,$('#d-crewq'),$('#d-crew'),'工種');
 const drawEquip=()=>qty('equip',MACH,$('#d-equipq'),$('#d-equip'),'機具');
+let AGS=load('agencies',['宗哥','第一人力']);
+const agSum=r=>(r.ag||[]).reduce((s,a)=>s+(+a.n||0),0);
+function drawAg(){D.ag=D.ag||[];const arr=D.ag,re=drawAg;
+  $('#d-agq').innerHTML=AGS.filter(t=>!arr.some(a=>a.t===t)).map(t=>`<button type="button" class="qc">＋ ${esc(t)}</button>`).join('')||'<span class="hint" style="margin:0">都加了</span>';
+  $('#d-agq').querySelectorAll('.qc').forEach(b=>b.onclick=()=>{arr.push({t:b.textContent.slice(2),n:1,w:''});mark();re();const x=$('#d-ag').querySelectorAll('textarea');x[x.length-1].focus()});
+  $('#d-ag').innerHTML=arr.map((p,i)=>`<div class="agr"><div class="qrow"><input data-i="${i}" value="${esc(p.t)}" placeholder="派遣公司" aria-label="派遣公司"><span class="step"><button type="button" data-m="${i}" aria-label="減少">−</button><input data-q="${i}" type="number" inputmode="numeric" min="0" value="${esc(p.n)}" aria-label="人數"><button type="button" data-p="${i}" aria-label="增加">＋</button></span><button class="btn" data-del="${i}" aria-label="刪除">✕</button></div><textarea data-w="${i}" rows="2" placeholder="今日工作內容，例：4F 清潔、搬運磁磚" aria-label="${esc(p.t)} 今日工作內容">${esc(p.w||'')}</textarea></div>`).join('');
+  const el=$('#d-ag');
+  el.querySelectorAll('[data-i]').forEach(x=>x.oninput=()=>{arr[x.dataset.i].t=x.value;mark()});
+  el.querySelectorAll('[data-q]').forEach(x=>x.oninput=()=>{arr[x.dataset.q].n=x.value;mark();agTotal()});
+  el.querySelectorAll('[data-w]').forEach(x=>x.oninput=()=>{arr[x.dataset.w].w=x.value;mark()});
+  el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const p=arr[b.dataset.m];p.n=Math.max(0,(+p.n||0)-1);mark();re()});
+  el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=arr[b.dataset.p];p.n=(+p.n||0)+1;mark();re()});
+  el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{arr.splice(+b.dataset.del,1);mark();re()});
+  agTotal()}
+const agTotal=()=>{$('#d-ag-total').textContent=(D.ag||[]).length?'派遣合計 '+agSum(D)+' 人':''};
 const head=()=>{$('#d-hdate').textContent=wday(D.date);const saved=daily.some(r=>r.id===D.id);$('#d-badge').textContent=saved?'已存':'新的';$('#d-badge').classList.toggle('saved',saved);$('#d-del').hidden=!saved};
 const fillD=()=>{['date','work','issue','plan','who'].forEach(k=>$('#d-'+k).value=D[k]||'');
   chipRow($('#d-wam'),WEATHER,D.wam,v=>D.wam=v);chipRow($('#d-wpm'),WEATHER,D.wpm,v=>D.wpm=v);chipRow($('#d-stat'),STAT,D.stat,v=>D.stat=v);
-  drawCrew();drawEquip();drawDP();head()};
+  drawAg();drawCrew();drawEquip();drawDP();head()};
 async function saveImg(p,i){
   try{const bin=atob(p.split(',')[1]),u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);const b=new Blob([u8],{type:'image/jpeg'});const f=new File([b],`工地照片_${D.date}_${i+1}.jpg`,{type:'image/jpeg'});
     if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}
@@ -1492,14 +1515,15 @@ const drawDP=()=>{$('#d-pc').textContent=`${D.photos.length} / ${MAXP} 張`;cons
 const addPhotos=async e=>{const fs=[...e.target.files];e.target.value='';let skip=0;for(const f of fs){if(D.photos.length>=MAXP){skip++;continue}const p=await shrink(f,1600,.7);if(p){D.photos.push(p);mark()}}drawDP();if(skip)toast(`最多 ${MAXP} 張，有 ${skip} 張沒加入`)};
 $('#d-cam').onchange=addPhotos;$('#d-alb').onchange=addPhotos;
 ['date','work','issue','plan','who'].forEach(k=>$('#d-'+k).oninput=e=>{D[k]=e.target.value;mark();if(k==='date')head()});
+$('#d-ag-add').onclick=()=>{D.ag.push({t:'',n:1,w:''});mark();drawAg();const x=$('#d-ag').querySelectorAll('[data-i]');x[x.length-1].focus()};
 $('#d-crew-add').onclick=()=>{D.crew.push({t:'',n:1});mark();drawCrew();const x=$('#d-crew').querySelectorAll('[data-i]');x[x.length-1].focus()};
 $('#d-equip-add').onclick=()=>{D.equip.push({t:'',n:1});mark();drawEquip();const x=$('#d-equip').querySelectorAll('[data-i]');x[x.length-1].focus()};
-$('#d-copy').onclick=()=>{const prev=daily.filter(r=>inSite(r)&&r.id!==D.id).sort((a,b)=>b.date.localeCompare(a.date))[0];if(!prev){toast('還沒有上一筆紀錄');return}D.crew=structuredClone(prev.crew);D.equip=structuredClone(prev.equip);mark();drawCrew();drawEquip();toast('已帶入 '+prev.date+' 的出工與機具')};
+$('#d-copy').onclick=()=>{const prev=daily.filter(r=>inSite(r)&&r.id!==D.id).sort((a,b)=>b.date.localeCompare(a.date))[0];if(!prev){toast('還沒有上一筆紀錄');return}D.crew=structuredClone(prev.crew);D.equip=structuredClone(prev.equip);D.ag=(prev.ag||[]).map(a=>({t:a.t,n:a.n,w:''}));mark();drawAg();drawCrew();drawEquip();toast('已帶入 '+prev.date+' 的派遣、出工與機具')};
 const showD=m=>{$('#d-home').hidden=m!=='home';$('#d-ed').hidden=m!=='ed';$('#d-pv').hidden=m!=='pv';document.body.classList.toggle('pvon',m==='pv');scrollTo(0,0)};
 const openD=r=>{D=r;D.proj=D.proj||site().name;dirty=false;$('#d-close').textContent='✕ 關閉';fillD();showD('ed')};
 $('#d-new').onclick=()=>openD(blankD());
 $('#d-close').onclick=()=>{if(dirty&&!closeArm){closeArm=1;$('#d-close').textContent='還沒儲存，再按一次關閉';setTimeout(()=>{closeArm=0;$('#d-close').textContent='✕ 關閉'},3000);return}closeArm=0;showD('home')};
-$('#d-save').onclick=async()=>{D.crew=D.crew.filter(c=>c.t||+c.n);D.equip=D.equip.filter(c=>c.t||+c.n);D.site=D.site||cur;D.proj=D.proj||site().name;delete D.sample;D.saved=new Date().toISOString();
+$('#d-save').onclick=async()=>{D.crew=D.crew.filter(c=>c.t||+c.n);D.equip=D.equip.filter(c=>c.t||+c.n);D.ag=(D.ag||[]).filter(a=>a.t||+a.n||a.w);D.ag.forEach(a=>{a.t=a.t.trim();if(a.t&&!AGS.includes(a.t))AGS.push(a.t)});save('agencies',AGS);D.site=D.site||cur;D.proj=D.proj||site().name;delete D.sample;D.saved=new Date().toISOString();
   try{await DB.put(structuredClone(D))}catch(e){toast('儲存失敗：手機空間不足，請刪除舊照片');return}
   save('who',D.who);dirty=false;daily=await DB.all();listD();fillD();toast('已儲存 '+wday(D.date)+' 紀錄')};
 $('#d-del').onclick=async()=>{const b=$('#d-del');if(!b.dataset.c){b.dataset.c=1;b.textContent='確定刪除？再按一次';setTimeout(()=>{delete b.dataset.c;b.textContent='刪除這筆紀錄'},3000);return}await DB.del(D.id);daily=await DB.all();listD();showD('home');toast('已刪除')};
@@ -1507,6 +1531,7 @@ const sheet=r=>`<h1><img src="logo.png" alt="">將鼎營造　工地每日紀錄
 <table><tr><th>工程名稱</th><td colspan="3">${esc(r.proj)}</td></tr>${(st=>st?`<tr><th>工地地址</th><td>${esc(st.addr)||'—'}</td><th>工地主任</th><td>${esc(st.manager)||'—'}</td></tr>`:'')(sites.find(x=>x.id===(r.site||sites[0].id)))}
 <tr><th>日期</th><td>${esc(wday(r.date))}</td><th>施工狀態</th><td>${esc(r.stat)}</td></tr>
 <tr><th>上午天氣</th><td>${esc(r.wam)||'—'}</td><th>下午天氣</th><td>${esc(r.wpm)||'—'}</td></tr>
+${(r.ag||[]).length?`<tr><th>人力派遣</th><td colspan="3">${r.ag.map(a=>`<b>${esc(a.t)} ${esc(a.n)} 人</b>${a.w?'：'+esc(a.w):''}`).join('<br>')}<br><b>派遣合計 ${agSum(r)} 人</b>${r.crew.length?`（含出工共 ${crewSum(r)+agSum(r)} 人）`:''}</td></tr>`:''}
 <tr><th>出工</th><td colspan="3">${r.crew.map(c=>esc(c.t)+' '+esc(c.n)+' 人').join('、')||'—'}${r.crew.length?`<br><b>合計 ${crewSum(r)} 人</b>`:''}</td></tr>
 <tr><th>機具</th><td colspan="3">${r.equip.map(c=>esc(c.t)+' '+esc(c.n)).join('、')||'—'}</td></tr>
 <tr><th>今日施作項目</th><td colspan="3" style="white-space:pre-wrap">${esc(r.work)||'—'}</td></tr>
@@ -1518,9 +1543,9 @@ $('#d-prev').onclick=()=>{D.proj=D.proj||site().name;$('#d-sheet').innerHTML=she
 $('#d-pvback').onclick=()=>showD('ed');
 $('#d-print').onclick=doPrint;
 const listD=()=>{$('#d-site').textContent=site().name;const l=daily.filter(inSite).sort((a,b)=>b.date.localeCompare(a.date));
-  $('#d-list').innerHTML=l.length?l.map(r=>`<div class="rec"><span class="t"><b>${esc(wday(r.date))}</b> ${esc(r.proj)}${r.sample?' <span class="tag">範例</span>':''}<small>${esc(r.wam||'—')}／${esc(r.wpm||'—')} · ${esc(r.stat||'正常施工')} · 出工 ${crewSum(r)} 人 · 照片 ${r.photos.length} 張${r.who?' · '+esc(r.who):''}</small></span><button class="btn sm" data-e="${r.id}">開啟</button></div>`).join(''):'<p class="empty">還沒有紀錄，按上面的按鈕開始</p>';
+  $('#d-list').innerHTML=l.length?l.map(r=>`<div class="rec"><span class="t"><b>${esc(wday(r.date))}</b> ${esc(r.proj)}${r.sample?' <span class="tag">範例</span>':''}<small>${esc(r.wam||'—')}／${esc(r.wpm||'—')} · ${esc(r.stat||'正常施工')} · ${agSum(r)?'派遣 '+agSum(r)+' 人 · ':''}出工 ${crewSum(r)} 人 · 照片 ${r.photos.length} 張${r.who?' · '+esc(r.who):''}</small></span><button class="btn sm" data-e="${r.id}">開啟</button></div>`).join(''):'<p class="empty">還沒有紀錄，按上面的按鈕開始</p>';
   $('#d-list').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>openD(structuredClone(daily.find(r=>r.id===b.dataset.e))))};
-$('#d-export').onclick=()=>{const rows=[['日期','星期','工程名稱','上午天氣','下午天氣','施工狀態','出工明細','出工合計','機具','今日施作項目','異常與待處理','明日預定','照片數','填寫人']];daily.filter(inSite).sort((a,b)=>a.date.localeCompare(b.date)).forEach(r=>rows.push([r.date,WD[new Date(r.date+'T00:00').getDay()],r.proj,r.wam,r.wpm,r.stat||'正常施工',r.crew.map(c=>c.t+' '+c.n).join('、'),crewSum(r),r.equip.map(c=>c.t+' '+c.n).join('、'),r.work,r.issue,r.plan||'',r.photos.length,r.who||'']));download('將鼎_每日紀錄_'+site().name+'_'+today()+'.csv',csv(rows))};
+$('#d-export').onclick=()=>{const rows=[['日期','星期','工程名稱','上午天氣','下午天氣','施工狀態','人力派遣','派遣合計','出工明細','出工合計','機具','今日施作項目','異常與待處理','明日預定','照片數','填寫人']];daily.filter(inSite).sort((a,b)=>a.date.localeCompare(b.date)).forEach(r=>rows.push([r.date,WD[new Date(r.date+'T00:00').getDay()],r.proj,r.wam,r.wpm,r.stat||'正常施工',(r.ag||[]).map(a=>a.t+' '+a.n+'人'+(a.w?'：'+a.w:'')).join('；'),agSum(r),r.crew.map(c=>c.t+' '+c.n).join('、'),crewSum(r),r.equip.map(c=>c.t+' '+c.n).join('、'),r.work,r.issue,r.plan||'',r.photos.length,r.who||'']));download('將鼎_每日紀錄_'+site().name+'_'+today()+'.csv',csv(rows))};
 D=blankD();showD('home');
 (async()=>{await dbReady;
   if(DB.db){const old=load('daily',null);if(old&&old.length){try{for(const r of old)await DB.put(r);localStorage.removeItem('jd-daily')}catch(e){}}}
@@ -2022,7 +2047,7 @@ function fillL(){['date','ext','worknote','safety','test','notify','imp','mgr'].
 ['date','ext','worknote','safety','test','notify','imp','mgr'].forEach(k=>$('#l-'+k).oninput=e=>{L[k]=e.target.value;lm();if(k==='date'){headL();drawItems();tinfo()}if(k==='ext')tinfo()});
 const fromDaily=quiet=>{const r=daily.filter(x=>inSite(x)&&x.date===L.date).sort((a,b)=>(b.saved||'').localeCompare(a.saved||''))[0];
   if(!r){if(!quiet)toast(wday(L.date)+' 還沒有工地每日紀錄');return}
-  L.wam=r.wam||L.wam;L.wpm=r.wpm||L.wpm;L.crew=(r.crew||[]).map(c=>({t:c.t,n:c.n}));L.equip=(r.equip||[]).map(c=>({t:c.t,n:c.n}));if(r.work)L.worknote=r.work;if(r.issue&&!L.imp)L.imp=r.issue;
+  L.wam=r.wam||L.wam;L.wpm=r.wpm||L.wpm;L.crew=(r.crew||[]).map(c=>({t:c.t,n:c.n}));L.equip=(r.equip||[]).map(c=>({t:c.t,n:c.n}));(r.ag||[]).forEach(a=>L.crew.push({t:a.t+'（派遣）',n:a.n}));{const aw=(r.ag||[]).filter(a=>a.w).map(a=>a.t+'（派遣）：'+a.w).join('\n');const wn=[r.work,aw].filter(Boolean).join('\n');if(wn)L.worknote=wn}if(r.issue&&!L.imp)L.imp=r.issue;
   if(!quiet)lm();fillL();if(!quiet)toast('已帶入每日紀錄')};
 $('#l-fromdaily').onclick=()=>fromDaily(false);
 const openL=r=>{L=r;L.items=L.items||{};L.chk=L.chk||{};lDirty=false;lArm=0;lDup=0;$('#l-close').textContent='✕ 關閉';fillL();showL('ed')};
