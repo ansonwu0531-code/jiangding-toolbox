@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>將鼎工具箱</title>
-<meta name="claude:search" content="將鼎工具箱是給營造工地用的離線網頁工具集合。可填寫工地每日紀錄（上下午天氣、施工狀態、出工與機具快速加入、施作、異常、明日預定、最多 20 張照片、填寫人）並預覽列印或匯出表格。可建立多個工地的基本資料（工程名稱、地址、業主、監造、工地主任、工期），在首頁切換目前工地，各工具紀錄依工地分開，從 54 種分類自主檢查表或自訂表填寫、手寫簽名並列印；查驗紀錄表含停留檢驗點與設計值、實測值，追蹤缺失改善進度，以及查詢鋼筋伸展、搭接、彎鉤長度與保護層，並計算重量。版面為藍色標題帶、公司 LOGO 與白底卡片，像工地隨身的表單夾。">
+<meta name="claude:search" content="將鼎工具箱是給營造工地用的離線網頁工具集合。可填寫工地每日紀錄（上下午天氣、施工狀態、出工與機具快速加入、施作、異常、明日預定、最多 20 張照片、填寫人）並預覽列印或匯出表格。可建立多個工地的基本資料（工程名稱、地址、業主、監造、工地主任、工期），在首頁切換目前工地，各工具紀錄依工地分開，從 54 種分類自主檢查表或自訂表填寫、手寫簽名並列印；查驗紀錄表含停留檢驗點與設計值、實測值；平面圖巡查筆記可在圖上點位置標記問題，追蹤缺失改善進度，以及查詢鋼筋伸展、搭接、彎鉤長度與保護層，並計算重量。版面為藍色標題帶、公司 LOGO 與白底卡片，像工地隨身的表單夾。">
 <link rel="icon" href="icon.png"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="將鼎工具箱"><link rel="apple-touch-icon" href="logo.png">
 <meta name="theme-color" content="#0a3a8c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,6 +20,7 @@
 --line:light-dark(#dde2ea,#2a3650);--cu:#0a3a8c;--cu2:light-dark(#0a3a8c,#8fb0ff);--y:#c8aa54;--ok:light-dark(#1f7a4d,#5fd39a);--bad:light-dark(#c0392b,#ff7b6b);--warn:light-dark(#b7791f,#f5c060)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 .wrap{max-width:720px;margin:0 auto;padding:0 16px 48px}
@@ -204,6 +205,24 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
 .verdict{font-size:17px;font-weight:700;padding:6px 0}.verdict.ok{color:var(--ok)}.verdict.bad{color:var(--bad)}.verdict.todo{color:var(--warn)}
 .notes ol{margin:0;padding-left:20px;color:var(--mute);font-size:14px}
 @media(max-width:600px){.dvmv{grid-template-columns:auto minmax(0,1fr)}}
+.pcard{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:12px;cursor:pointer}
+.pcard img{width:96px;height:72px;object-fit:contain;background:#fff;border-radius:8px;border:1px solid var(--line)}
+.pcard b{font-size:17px}.pcard small{display:block;color:var(--mute)}
+.emptybig{border:2px dashed var(--line);border-radius:16px;padding:32px 16px;text-align:center;color:var(--mute);margin-top:16px}
+.emptybig svg{width:64px;height:64px;stroke:var(--cu2);fill:none;stroke-width:1.5}.emptybig b{display:block;color:var(--ink);font-size:18px;margin:8px 0}
+.prepbox{background:#fff;border:1px solid var(--line);border-radius:10px;margin-top:10px;overflow:hidden}
+.prepbox canvas{display:block;width:100%;height:auto;touch-action:none}
+.stage{position:relative;height:min(62vh,640px);background:#fff;overflow:hidden;touch-action:none;border-bottom:1px solid var(--line);cursor:grab}
+.stage.add{cursor:crosshair;outline:3px solid var(--y);outline-offset:-3px}
+.stage .inner{position:absolute;left:0;top:0;transform-origin:0 0}
+.stage img{display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.pin{position:absolute;width:30px;height:30px;margin:-30px 0 0 -15px;border-radius:50% 50% 50% 0;transform-origin:50% 100%;background:var(--bad);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px #0006;cursor:pointer;rotate:-45deg}
+.pin span{rotate:45deg}.pin.done{background:var(--ok)}.pin.late{background:#7a1010}.pin.sel{outline:3px solid var(--y)}
+.modetip{position:absolute;left:50%;top:10px;translate:-50% 0;background:var(--y);color:#141a26;font-weight:700;border-radius:99px;padding:6px 14px;pointer-events:none}
+.minimap{position:relative;max-width:360px;margin:0 auto 6px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}.minimap img{display:block;width:100%}
+.minimap .pin{width:22px;height:22px;margin:-22px 0 0 -11px}
+.sheet .planwrap{position:relative;margin-top:10px;border:1px solid #888}.sheet .planwrap img{display:block;width:100%}
+.sheet .planwrap .pin{width:20px;height:20px;margin:-20px 0 0 -10px;font-size:9px;box-shadow:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}table{font-size:13px}}
 @media print{.bar,.acts,.noprint,.cover,.toast{display:none!important}body{background:#fff;color:#000}.panel{border:0}.view:not(.on){display:none}}
@@ -481,6 +500,80 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
       <textarea id="i-cuitems" rows="10" placeholder="構件尺寸｜依施工圖&#10;吊點位置｜依吊裝計畫"></textarea>
       <p class="hint">項目前加「*」表示停留檢驗點，加「#」會出現設計值／實測值欄位，例如：*# 錨栓位置｜依圖說</p>
     </div></div>
+  </div>
+</section>
+
+<section class="view" id="v-plan">
+  <div id="p-home">
+    <div class="bar"><a href="#">‹ 首頁</a><h2>平面圖巡查筆記</h2></div>
+    <div class="wrap">
+      <p class="hint" style="margin-top:14px">上傳平面圖後，在圖上點位置記下問題、照片和負責廠商，會同步到缺失改善追蹤，一路追到改善完成。</p>
+      <div class="acts"><label class="btn pri" for="p-file">＋ 上傳平面圖</label><input type="file" id="p-file" accept="image/*,application/pdf" hidden></div>
+      <div id="p-list"></div>
+    </div>
+  </div>
+
+  <div id="p-prep" hidden>
+    <div class="ehead"><div class="eh1"><b>整理平面圖</b><span class="hint" id="p-pinfo" style="margin:0"></span><button class="btn sm close" id="p-pcancel">✕ 取消</button></div>
+      <div class="eh2"><button class="btn pri" id="p-psave">儲存平面圖</button></div></div>
+    <div class="wrap">
+      <div class="panel">
+        <label for="p-name">圖名</label><input id="p-name" placeholder="例：3F 平面圖">
+        <div class="acts">
+          <button class="btn sm" id="p-trim">自動裁白邊</button>
+          <button class="btn sm" id="p-cropb">手動裁切</button>
+          <button class="btn sm" id="p-split">切成左右兩張</button>
+          <button class="btn sm" id="p-rot">旋轉 90°</button>
+          <button class="btn sm" id="p-undo">復原</button>
+        </div>
+        <p class="hint" id="p-chint">手動裁切：在圖上拖一個框，框住要保留的範圍（去掉圖框和標題欄），再按「套用裁切」。</p>
+        <div class="prepbox"><canvas id="p-cv"></canvas></div>
+        <div class="acts" id="p-cropacts" hidden><button class="btn pri sm" id="p-cropok">套用裁切</button><button class="btn sm" id="p-cropno">取消裁切</button></div>
+        <div id="p-pages" class="acts"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="p-view" hidden>
+    <div class="ehead"><div class="eh1"><b id="p-vname"></b><button class="btn sm close" id="p-vback">‹ 返回</button></div>
+      <div class="eh2"><button class="btn" id="p-addmode">＋ 新增標記</button><button class="btn" id="p-fit">全圖</button><button class="btn" id="p-prt">列印</button><button class="btn" id="p-more">⋯</button></div>
+      <div class="eh2" id="p-moreacts" hidden><button class="btn sm" id="p-rename">改圖名</button><button class="btn sm" id="p-pdel">刪除這張圖</button></div>
+    </div>
+    <div class="stage" id="p-stage"><div class="inner" id="p-inner"><img id="p-img" alt="平面圖"><div id="p-pins"></div></div><div class="modetip" id="p-tip" hidden>點圖上的位置加標記</div></div>
+    <div class="wrap">
+      <div class="panel">
+        <div class="chips" id="p-filt"></div>
+        <div id="p-notes" style="margin-top:6px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="p-pin" hidden>
+    <div class="ehead"><div class="eh1"><b id="p-ptitle">新增標記</b><button class="btn sm close" id="p-pclose">✕ 關閉</button></div>
+      <div class="eh2"><button class="btn pri" id="p-pinsave">儲存</button></div></div>
+    <div class="wrap">
+      <div class="panel">
+        <div class="minimap" id="p-mini"></div>
+        <label for="p-loc">位置說明</label><input id="p-loc" placeholder="例：3F C2 柱旁">
+        <label for="p-item">問題</label><input id="p-item" placeholder="例：牆面裂縫">
+        <label for="p-desc">說明</label><textarea id="p-desc" rows="2"></textarea>
+        <div class="row">
+          <div><label for="p-vendor">負責廠商</label><input id="p-vendor" list="f-vlist" placeholder="選擇或輸入"></div>
+          <div><label for="p-due">改善期限</label><input type="date" id="p-due"></div>
+        </div>
+        <label>照片 <small class="pc" id="p-pc"></small></label>
+        <div class="acts" style="margin-top:0"><label class="btn up" for="p-cam">拍照</label><input type="file" id="p-cam" accept="image/*" capture="environment" hidden><label class="btn up" for="p-alb">選相簿照片</label><input type="file" id="p-alb" accept="image/*" multiple hidden></div>
+        <div class="photos" id="p-photos"></div>
+        <label>狀態</label><div class="chips" id="p-stat"></div>
+        <div class="acts"><button class="btn" id="p-pindel" hidden>刪除這個標記</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="p-pv" class="pvw" hidden>
+    <div class="ehead"><div class="eh1"><b>列印預覽</b><button class="btn sm close" id="p-pvback">‹ 返回</button></div>
+      <div class="eh2"><button class="btn pri" id="p-print">列印 / 存 PDF</button></div></div>
+    <div class="sheet" id="p-sheet"></div>
   </div>
 </section>
 
@@ -1101,13 +1194,13 @@ const TOOLS=[
  ['defect','缺失改善追蹤','自主檢查打 ✕ 自動列入、廠商名單、逾期提醒、改善通知單、一覽表列印'],
  ['rebar','鋼筋快查','伸展、搭接、受壓、彎鉤長度、保護層、全號數對照表、重量計算'],
  ['inspect','查驗紀錄表','監造查驗格式、★停留檢驗點、設計值／實測值、每項照片、列印 PDF'],
- ['plan','平面圖巡查筆記','在平面圖上點位置記下問題與照片',1],
+ ['plan','平面圖巡查筆記','上傳平面圖（PDF 或拍照），在圖上點位置記問題、照片、負責廠商，追蹤到改善完成'],
  ['overlay','疊圖比對','兩張圖面半透明疊合，檢查有無打架',1]];
 $('#tools').innerHTML=TOOLS.map(([id,n,d,soon])=>`<a class="tool${soon?' soon':''}" href="#${soon?'':id}" ${soon?'aria-disabled="true"':''}><span class="ic"><svg viewBox="0 0 24 24">${ICON[id]}</svg></span><span><b>${n}${soon?'<span class="tag">規劃中</span>':''}</b><small>${d}</small></span><span class="go">›</span></a>`).join('');
 document.querySelectorAll('.tool.soon').forEach(a=>a.onclick=e=>{e.preventDefault();toast('這個工具還在規劃中')});
 
 /* routing */
-const VIEWS=['site','inspect','daily','check','defect','rebar'];
+const VIEWS=['site','inspect','plan','daily','check','defect','rebar'];
 const route=()=>{const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'home';document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));scrollTo(0,0);if(v!=='daily')document.body.classList.remove('pvon');if(v==='check')sizeSig()};
 addEventListener('hashchange',route);
 
@@ -1135,7 +1228,7 @@ const inSite=r=>(r.site||sites[0].id)===cur;
 const dayN=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
 const progress=s=>{if(!s.start)return'';const n=dayN(s.start,today())+1;if(n<1)return`距開工還有 ${1-n} 天`;return`已施工第 ${n} 天`+(+s.days?`／工期 ${s.days} 天（剩 ${Math.max(0,+s.days-n)} 天）`:'')};
 const drawPick=()=>{$('#site-sel').innerHTML=sites.map(s=>`<option value="${s.id}">${esc(s.name)||'未命名工地'}</option>`).join('');$('#site-sel').value=cur;$('#site-info').textContent=[site().addr,progress(site())].filter(Boolean).join(' · ')};
-const setSite=id=>{cur=id;save('site',cur);drawPick();listS();if(typeof listD==='function'){listD();listC();showC('home');resetF();listF();listI();showI('home')}};
+const setSite=id=>{cur=id;save('site',cur);drawPick();listS();if(typeof listD==='function'){listD();listC();showC('home');resetF();listF();listI();showI('home');listP();showP('home')}};
 $('#site-sel').onchange=e=>{setSite(e.target.value);toast('已切換到 '+site().name)};
 let editS=null;
 $('#s-form').innerHTML=SF.map(([k,l,ph])=>`<div><label for="s-${k}">${l}</label>${k==='note'?`<textarea id="s-${k}"></textarea>`:`<input id="s-${k}" ${ph==='date'?'type="date"':ph==='number'?'type="number" inputmode="numeric" min="0"':ph==='tel'?'type="tel"':`placeholder="${ph}"`}>`}</div>`).join('');
@@ -1157,9 +1250,9 @@ const TRADES=['模板工','鋼筋工','泥作工','水電工','粗工','鐵工',
 const WD='日一二三四五六',wday=d=>d?`${d}（${WD[new Date(d+'T00:00').getDay()]}）`:'';
 const MAXP=20;
 /* records live in IndexedDB (photos are big); localStorage is the fallback */
-const STORES=['daily','check','defect','insp'];
+const STORES=['daily','check','defect','insp','plan'];
 const DB={db:null,
-  open(){return new Promise(res=>{try{const r=indexedDB.open('jiangding',4);r.onupgradeneeded=()=>{for(const n of STORES)if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,{keyPath:'id'})};r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>res();r.onblocked=()=>res()}catch(e){res()}})},
+  open(){return new Promise(res=>{try{const r=indexedDB.open('jiangding',5);r.onupgradeneeded=()=>{for(const n of STORES)if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,{keyPath:'id'})};r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>res();r.onblocked=()=>res()}catch(e){res()}})},
   tx(st,m,f){return new Promise((res,rej)=>{const t=this.db.transaction(st,m),o=t.objectStore(st),q=f(o);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
   async all(st='daily'){if(!this.db)return load(st,[]);return this.tx(st,'readonly',o=>o.getAll())},
   async put(r,st='daily'){if(!this.db){const a=load(st,[]);const i=a.findIndex(x=>x.id===r.id);i>=0?a[i]=r:a.push(r);if(!save(st,a))throw 0;return}return this.tx(st,'readwrite',o=>o.put(r))},
@@ -1511,6 +1604,110 @@ $('#i-cusave').onclick=()=>{const name=$('#i-cuname').value.trim(),items=parseIt
   icustom.push({id:'iu'+uid(),cat:'自訂',name,items});save('ictpl',icustom);listI();showI('home');toast('自訂查驗表已加入')};
 listI();showI('home');
 dbReady.then(async()=>{insps=(await DB.all('insp')).filter(r=>r&&r.res);listI()});
+
+/* ===== plan notes ===== */
+let plans=[],P=null,pages=[],pg=0,cropOn=false,cropR=null,addMode=false,pFilt='open',Q=null,qDirty=false;
+const Z={s:1,x:0,y:0};
+const showP=m=>{['home','prep','view','pin','pv'].forEach(k=>$('#p-'+k).hidden=k!==m);document.body.classList.toggle('pvon',m==='pv');if(m!=='view')scrollTo(0,0)};
+const pinsOf=id=>defects.filter(d=>d.plan===id);
+const pinNo=d=>String(+String(d.no||'').replace(/\D/g,'')||'');
+const pinCls=d=>isDone(d)?'done':isLate(d)?'late':'';
+function listP(){const l=plans.filter(inSite).sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant',{numeric:true}));
+  $('#p-list').innerHTML=l.length?l.map(p=>{const ds=pinsOf(p.id),open=ds.filter(d=>!isDone(d)).length;return`<div class="pcard" data-p="${p.id}" role="button" tabindex="0"><img src="${p.img}" alt=""><span><b>${esc(p.name)}</b><small>標記 ${ds.length} 個 · 未改善 ${open} 個</small></span><span class="go">›</span></div>`}).join('')
+   :`<div class="emptybig"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><b>還沒有平面圖</b>可以上傳 PDF（建築師、結構技師的圖），或用手機拍下紙本圖。<br>上傳後可以自動裁掉白邊、手動裁掉圖框和標題欄；一張圖有兩層樓時可以切成兩張。<div class="acts" style="justify-content:center"><label class="btn pri" for="p-file">＋ 上傳第一張平面圖</label></div></div>`;
+  $('#p-list').querySelectorAll('[data-p]').forEach(c=>{const go=()=>openPlan(plans.find(p=>p.id===c.dataset.p));c.onclick=go;c.onkeydown=e=>{if(e.key==='Enter')go()}})}
+/* ---- upload & prepare ---- */
+const loadPdf=()=>window.pdfjsLib?Promise.resolve(window.pdfjsLib):new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';res(window.pdfjsLib)};s.onerror=()=>rej(new Error('pdf'));document.head.append(s)});
+const MAXS=3000;
+const toCanvas=(src,w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(src,0,0,w,h);return c};
+$('#p-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;pages=[];const base=f.name.replace(/\.[^.]+$/,'');
+  try{if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){toast('讀取 PDF 中…');const lib=await loadPdf();const doc=await lib.getDocument({data:await f.arrayBuffer()}).promise;const n=Math.min(doc.numPages,12);
+      for(let i=1;i<=n;i++){const page=await doc.getPage(i),v1=page.getViewport({scale:1}),sc=Math.min(4,MAXS/Math.max(v1.width,v1.height)),v=page.getViewport({scale:sc});const c=document.createElement('canvas');c.width=v.width;c.height=v.height;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await page.render({canvasContext:g,viewport:v}).promise;pages.push({cv:c,hist:[],name:n>1?`${base} 第${i}頁`:base})}
+      if(doc.numPages>12)toast('PDF 只讀前 12 頁')}
+    else{const url=URL.createObjectURL(f);const im=await new Promise((res,rej)=>{const x=new Image();x.onload=()=>res(x);x.onerror=rej;x.src=url});const sc=Math.min(1,MAXS/Math.max(im.width,im.height));pages.push({cv:toCanvas(im,Math.round(im.width*sc),Math.round(im.height*sc)),hist:[],name:base});URL.revokeObjectURL(url)}}
+  catch(err){toast(err&&err.message==='pdf'?'PDF 工具要有網路才能載入，請連網後再試，或改拍照上傳':'讀不到這個檔案');return}
+  pg=0;drawPrep();showP('prep')};
+const cur2=()=>pages[pg];
+function drawPrep(){const p=cur2(),c=$('#p-cv');c.width=p.cv.width;c.height=p.cv.height;const g=c.getContext('2d');g.drawImage(p.cv,0,0);
+  if(cropOn&&cropR){g.fillStyle='rgba(10,58,140,.35)';const {x,y,w,h}=normR(cropR);g.fillRect(0,0,c.width,y);g.fillRect(0,y+h,c.width,c.height-y-h);g.fillRect(0,y,x,h);g.fillRect(x+w,y,c.width-x-w,h);g.strokeStyle='#c8aa54';g.lineWidth=Math.max(3,c.width/300);g.strokeRect(x,y,w,h)}
+  $('#p-name').value=p.name;$('#p-pinfo').textContent=`${p.cv.width}×${p.cv.height}`;$('#p-cropacts').hidden=!cropOn;$('#p-chint').hidden=!cropOn;$('#p-undo').disabled=!p.hist.length;
+  $('#p-pages').innerHTML=pages.length>1?pages.map((x,i)=>`<button class="chip${i===pg?' on':''}" data-g="${i}">${esc(x.name)}</button>`).join(''):'';
+  $('#p-pages').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{pg=+b.dataset.g;cropOn=false;drawPrep()})}
+$('#p-name').oninput=e=>{cur2().name=e.target.value;$('#p-pages').querySelectorAll('[data-g]').forEach(b=>{if(+b.dataset.g===pg)b.textContent=e.target.value})};
+const setCv=c=>{const p=cur2();p.hist.push(p.cv);if(p.hist.length>8)p.hist.shift();p.cv=c;drawPrep()};
+const sub=(c,x,y,w,h)=>{const o=document.createElement('canvas');o.width=Math.max(1,Math.round(w));o.height=Math.max(1,Math.round(h));o.getContext('2d').drawImage(c,x,y,w,h,0,0,o.width,o.height);return o};
+$('#p-trim').onclick=()=>{const c=cur2().cv,k=Math.min(1,700/Math.max(c.width,c.height)),sw=Math.round(c.width*k),sh=Math.round(c.height*k),t=toCanvas(c,sw,sh),d=t.getContext('2d').getImageData(0,0,sw,sh).data;
+  let x0=sw,y0=sh,x1=-1,y1=-1;for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){const i=(y*sw+x)*4;if(d[i]+d[i+1]+d[i+2]<690){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+  if(x1<0){toast('整張都是空白');return}const m=4;x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(sw-1,x1+m);y1=Math.min(sh-1,y1+m);
+  if(x0<=m&&y0<=m&&x1>=sw-1-m&&y1>=sh-1-m){toast('沒有白邊可裁，有圖框的話請用手動裁切');return}
+  setCv(sub(c,x0/k,y0/k,(x1-x0+1)/k,(y1-y0+1)/k));toast('已裁掉白邊')};
+$('#p-rot').onclick=()=>{const c=cur2().cv,o=document.createElement('canvas');o.width=c.height;o.height=c.width;const g=o.getContext('2d');g.translate(o.width,0);g.rotate(Math.PI/2);g.drawImage(c,0,0);setCv(o)};
+$('#p-split').onclick=()=>{const p=cur2(),c=p.cv,h=c.width/2;const L=sub(c,0,0,h,c.height),Rr=sub(c,h,0,c.width-h,c.height);p.hist.push(c);p.cv=L;const nm=p.name;p.name=nm+'（左）';pages.splice(pg+1,0,{cv:Rr,hist:[],name:nm+'（右）'});drawPrep();toast('已切成兩張，下面可以切換、各自改圖名')};
+$('#p-undo').onclick=()=>{const p=cur2();if(p.hist.length){p.cv=p.hist.pop();drawPrep()}};
+$('#p-cropb').onclick=()=>{cropOn=true;cropR=null;drawPrep()};
+$('#p-cropno').onclick=()=>{cropOn=false;cropR=null;drawPrep()};
+const normR=r=>({x:Math.min(r.x0,r.x1),y:Math.min(r.y0,r.y1),w:Math.abs(r.x1-r.x0),h:Math.abs(r.y1-r.y0)});
+$('#p-cropok').onclick=()=>{if(!cropR){toast('先在圖上拖一個框');return}const r=normR(cropR);if(r.w<20||r.h<20){toast('框太小了');return}cropOn=false;cropR=null;setCv(sub(cur2().cv,r.x,r.y,r.w,r.h))};
+{const c=$('#p-cv');const at=e=>{const b=c.getBoundingClientRect(),k=c.width/b.width;return[(e.clientX-b.left)*k,(e.clientY-b.top)*k]};let dn=false;
+  c.onpointerdown=e=>{if(!cropOn)return;dn=true;c.setPointerCapture(e.pointerId);const [x,y]=at(e);cropR={x0:x,y0:y,x1:x,y1:y}};
+  c.onpointermove=e=>{if(!dn)return;const [x,y]=at(e);cropR.x1=Math.max(0,Math.min(c.width,x));cropR.y1=Math.max(0,Math.min(c.height,y));drawPrep()};
+  c.onpointerup=c.onpointercancel=()=>{dn=false}}
+$('#p-pcancel').onclick=()=>{pages=[];cropOn=false;showP('home')};
+$('#p-psave').onclick=async()=>{let first=null;try{for(const p of pages){const c=p.cv;const rec={id:uid(),site:cur,name:p.name.trim()||'平面圖',img:c.toDataURL('image/jpeg',.85),w:c.width,h:c.height,created:today()};await DB.put(rec,'plan');first=first||rec}}catch(e){toast('儲存失敗：手機空間不足');return}
+  plans=await DB.all('plan');pages=[];toast('平面圖已儲存');listP();openPlan(plans.find(p=>p.id===first.id))};
+/* ---- viewer: pan, pinch, tap to add ---- */
+const stage=$('#p-stage'),inner=$('#p-inner');
+const applyZ=()=>{inner.style.transform=`translate(${Z.x}px,${Z.y}px) scale(${Z.s})`;inner.style.setProperty('--inv',1/Z.s);$('#p-pins').querySelectorAll('.pin').forEach(p=>p.style.scale=String(1/Z.s))};
+const fit=()=>{if(!P)return;const W=stage.clientWidth,H=stage.clientHeight;Z.s=Math.min(W/P.w,H/P.h);Z.x=(W-P.w*Z.s)/2;Z.y=(H-P.h*Z.s)/2;applyZ()};
+const zoomAt=(cx,cy,f)=>{const ns=Math.max(Math.min(stage.clientWidth/P.w,stage.clientHeight/P.h)*0.5,Math.min(Z.s*f,8));Z.x=cx-(cx-Z.x)*ns/Z.s;Z.y=cy-(cy-Z.y)*ns/Z.s;Z.s=ns;applyZ()};
+function drawPins(){const l=pinsOf(P.id);$('#p-pins').innerHTML=l.map(d=>`<div class="pin ${pinCls(d)}" data-d="${d.id}" style="left:${d.px*100}%;top:${d.py*100}%;scale:${1/Z.s}" title="${esc(dItem(d))}"><span>${pinNo(d)}</span></div>`).join('');
+  const f=l.filter(d=>pFilt==='all'||(pFilt==='open'?!isDone(d):isDone(d))).sort((a,b)=>+pinNo(a)-+pinNo(b));
+  $('#p-filt').innerHTML=[['open','未改善',l.filter(d=>!isDone(d)).length],['done','已改善',l.filter(isDone).length],['all','全部',l.length]].map(([k,t,n])=>`<button class="chip${k===pFilt?' on':''}" data-f="${k}">${t}（${n}）</button>`).join('');
+  $('#p-filt').querySelectorAll('button').forEach(b=>b.onclick=()=>{pFilt=b.dataset.f;drawPins()});
+  $('#p-notes').innerHTML=f.length?f.map(d=>`<div class="rec" data-n="${d.id}" role="button" tabindex="0" style="cursor:pointer"><span class="st ${isDone(d)?'s2':isLate(d)?'s0':'s1'}">${pinNo(d)}</span><span class="t"><b>${esc(dItem(d))||'未填問題'}</b><small>${esc(d.loc)||''}${d.vendor?' · '+esc(d.vendor):''} · ${isDone(d)?'已改善 '+esc(d.done||''):d.due?'期限 '+esc(d.due)+(isLate(d)?'（逾期）':''):'未定期限'}</small></span></div>`).join(''):`<p class="empty">${l.length?'沒有這個狀態的標記':'按「＋ 新增標記」，再點圖上的位置'}</p>`;
+  $('#p-notes').querySelectorAll('[data-n]').forEach(r=>{const go=()=>openPin(defects.find(d=>d.id===r.dataset.n));r.onclick=go;r.onkeydown=e=>{if(e.key==='Enter')go()}})}
+function openPlan(p){P=p;addMode=false;setMode();$('#p-vname').textContent=p.name;$('#p-moreacts').hidden=true;const im=$('#p-img');im.src=p.img;im.style.width=p.w+'px';im.style.height=p.h+'px';inner.style.width=p.w+'px';inner.style.height=p.h+'px';showP('view');scrollTo(0,0);requestAnimationFrame(()=>{fit();drawPins()})}
+const setMode=()=>{stage.classList.toggle('add',addMode);$('#p-tip').hidden=!addMode;$('#p-addmode').textContent=addMode?'取消新增':'＋ 新增標記';$('#p-addmode').classList.toggle('pri',!addMode)};
+$('#p-addmode').onclick=()=>{addMode=!addMode;setMode()};$('#p-fit').onclick=fit;
+$('#p-vback').onclick=()=>{listP();showP('home')};
+$('#p-more').onclick=()=>{$('#p-moreacts').hidden=!$('#p-moreacts').hidden};
+$('#p-rename').onclick=async()=>{const r=$('#p-rename');if(!r.dataset.e){r.dataset.e=1;r.outerHTML;const x=document.createElement('input');x.value=P.name;x.style.maxWidth='220px';x.setAttribute('aria-label','圖名');r.before(x);x.focus();r.textContent='儲存圖名';r.onclick=async()=>{P.name=x.value.trim()||P.name;await DB.put(P,'plan');plans=await DB.all('plan');$('#p-vname').textContent=P.name;x.remove();delete r.dataset.e;r.textContent='改圖名';toast('已改圖名')}}};
+$('#p-pdel').onclick=async()=>{const b=$('#p-pdel');if(!b.dataset.c){b.dataset.c=1;b.textContent='確定刪除？標記會留在缺失追蹤';setTimeout(()=>{delete b.dataset.c;b.textContent='刪除這張圖'},3000);return}await DB.del(P.id,'plan');plans=await DB.all('plan');listP();showP('home');toast('已刪除平面圖')};
+{const pts=new Map();let start=null,moved=0,last=null;
+  stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1){start={x:e.clientX,y:e.clientY,t:Date.now(),tg:e.target};moved=0}last=null};
+  stage.onpointermove=e=>{if(!pts.has(e.pointerId))return;const prev=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size===1){Z.x+=e.clientX-prev[0];Z.y+=e.clientY-prev[1];moved+=Math.abs(e.clientX-prev[0])+Math.abs(e.clientY-prev[1]);applyZ()}
+    else if(pts.size===2){moved=99;const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),r=stage.getBoundingClientRect(),cx=(a[0]+b[0])/2-r.left,cy=(a[1]+b[1])/2-r.top;if(last){zoomAt(cx,cy,d/last.d);Z.x+=cx-last.cx;Z.y+=cy-last.cy;applyZ()}last={d,cx,cy}}};
+  const up=e=>{pts.delete(e.pointerId);last=null;if(pts.size||!start)return;const tap=moved<8&&Date.now()-start.t<600;const tg=start.tg;start=null;if(!tap)return;
+    const pin=tg.closest&&tg.closest('.pin');if(pin){openPin(defects.find(d=>d.id===pin.dataset.d));return}
+    if(addMode){const r=stage.getBoundingClientRect(),px=(e.clientX-r.left-Z.x)/Z.s/P.w,py=(e.clientY-r.top-Z.y)/Z.s/P.h;if(px<0||py<0||px>1||py>1)return;addMode=false;setMode();
+      openPin({id:uid(),site:cur,no:nextNo(),found:today(),plan:P.id,px,py,loc:P.name,item:'',desc:'',vendor:'',due:'',status:0,photos:[],after:[],created:today(),src:'平面圖・'+P.name})}};
+  stage.onpointerup=up;stage.onpointercancel=e=>{pts.delete(e.pointerId);start=null;last=null};
+  stage.addEventListener('wheel',e=>{e.preventDefault();const r=stage.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,e.deltaY<0?1.15:1/1.15)},{passive:false});
+  addEventListener('resize',()=>{if(!$('#p-view').hidden)fit()})}
+/* ---- pin form (a pin is a defect with a place on the plan) ---- */
+const PK=['loc','item','desc','vendor','due'];
+function openPin(d){if(!d)return;Q=structuredClone(d);qDirty=false;const saved=defects.some(x=>x.id===Q.id);$('#p-ptitle').textContent=(saved?'標記 ':'新增標記 ')+pinNo(Q);$('#p-pindel').hidden=!saved;
+  PK.forEach(k=>$('#p-'+k).value=Q[k]||'');const pl=plans.find(p=>p.id===Q.plan);$('#p-mini').innerHTML=pl?`<img src="${pl.img}" alt=""><div class="pin ${pinCls(Q)}" style="left:${Q.px*100}%;top:${Q.py*100}%"><span>${pinNo(Q)}</span></div>`:'';
+  chipRow($('#p-stat'),['未改善','已改善'],isDone(Q)?'已改善':'未改善',v=>{Q.status=v==='已改善'?2:0;if(Q.status===2&&!Q.done)Q.done=today();qDirty=true});drawQP();showP('pin')}
+PK.forEach(k=>$('#p-'+k).oninput=e=>{Q[k]=e.target.value;qDirty=true});
+const drawQP=()=>{$('#p-pc').textContent=`${Q.photos.length} / 4 張`;photoStrip($('#p-photos'),Q.photos,i=>{Q.photos.splice(i,1);qDirty=true;drawQP()})};
+const addQP=async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs){if(Q.photos.length>=4){toast('最多 4 張');break}const p=await shrink(f,1280,.65);if(p){Q.photos.push(p);qDirty=true}}drawQP()};
+$('#p-cam').onchange=addQP;$('#p-alb').onchange=addQP;
+const backFromPin=()=>{const pl=plans.find(p=>p.id===Q.plan);if(pl&&(!P||P.id!==pl.id))openPlan(pl);else{showP('view');requestAnimationFrame(()=>{applyZ();drawPins()})}};
+$('#p-pclose').onclick=backFromPin;
+$('#p-pinsave').onclick=async()=>{if(!Q.item&&!Q.desc){toast('請填問題');$('#p-item').focus();return}try{await DB.put(structuredClone(Q),'defect')}catch(e){toast('儲存失敗：手機空間不足');return}
+  if(Q.vendor&&!vendors.some(v=>v.name===Q.vendor)){vendors.push({id:uid(),name:Q.vendor});save('vendors',vendors)}
+  defects=await DB.all('defect');listF();toast('已儲存，也已列入缺失追蹤');backFromPin()};
+$('#p-pindel').onclick=async()=>{const b=$('#p-pindel');if(!b.dataset.c){b.dataset.c=1;b.textContent='確定刪除？缺失追蹤裡也會刪掉';setTimeout(()=>{delete b.dataset.c;b.textContent='刪除這個標記'},3000);return}await DB.del(Q.id,'defect');defects=await DB.all('defect');listF();backFromPin();toast('已刪除標記')};
+/* ---- print ---- */
+$('#p-prt').onclick=()=>{const l=pinsOf(P.id).sort((a,b)=>+pinNo(a)-+pinNo(b)),st=site();
+  $('#p-sheet').innerHTML=`<h1><img src="logo.png" alt="">平面圖巡查紀錄　${esc(P.name)}</h1><table><tr><th>工程名稱</th><td>${esc(st.name)}</td><th>列印日期</th><td>${esc(wday(today()))}</td></tr></table>
+  <div class="planwrap"><img src="${P.img}" alt="">${l.map(d=>`<div class="pin ${pinCls(d)}" style="left:${d.px*100}%;top:${d.py*100}%"><span>${pinNo(d)}</span></div>`).join('')}</div>
+  <table><tr><th style="width:3.2em;white-space:nowrap">標記</th><th>位置</th><th>問題</th><th>負責廠商</th><th>期限</th><th>狀態</th></tr>${l.map(d=>`<tr><td class="c">${pinNo(d)}</td><td>${esc(d.loc)}</td><td>${esc(dItem(d))}${d.desc&&d.item?'<br>'+esc(d.desc):''}</td><td>${esc(d.vendor)}</td><td>${esc(d.due)}</td><td>${isDone(d)?'已改善':isLate(d)?'已逾期':'未改善'}</td></tr>`).join('')||'<tr><td colspan="6">沒有標記</td></tr>'}</table>`;showP('pv')};
+$('#p-pvback').onclick=()=>{showP('view');requestAnimationFrame(()=>{applyZ();drawPins()})};$('#p-print').onclick=doPrint;
+listP();showP('home');
+dbReady.then(async()=>{plans=(await DB.all('plan')).filter(p=>p&&p.img);listP()});
 
 /* ===== rebar ===== */
 const RB=[['#3','D10',9.53,0.7133,0.560],['#4','D13',12.7,1.267,0.994],['#5','D16',15.9,1.986,1.56],['#6','D19',19.1,2.865,2.25],['#7','D22',22.2,3.871,3.04],['#8','D25',25.4,5.067,3.98],['#9','D29',28.7,6.469,5.08],['#10','D32',32.2,8.143,6.39],['#11','D36',35.8,10.07,7.90]];
