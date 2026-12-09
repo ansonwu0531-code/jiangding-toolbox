@@ -279,6 +279,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
   </header>
   <div class="wrap">
     <nav class="list" id="tools"></nav>
+    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-09c（含人力派遣、產生 PDF）</p>
     <p class="note">所有資料只存在這台裝置的瀏覽器中，換手機或清除瀏覽資料會不見，請定期匯出備份。</p>
   </div>
 </section>
@@ -2263,7 +2264,10 @@ $('#r-epx').onchange=e=>{RS.e=+e.target.value;drawR()};$('#r-lw').onchange=e=>{R
 drawR();
 
 route();
-try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){
+  const had=!!navigator.serviceWorker.controller;let rl=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{})}}catch(e){}
 }
 </script>
 </body>
