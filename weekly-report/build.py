@@ -5,7 +5,7 @@
 算出每週完成、待辦、消失未打勾、拖延事項，輸出一頁手機好讀的 HTML。
 
 用法：
-  python3 build.py <清單網址 https://…/s/<token>> <輸出.html> [--note 週次=一段話 ...]
+  python3 build.py <清單網址 https://…/s/<token>> <輸出.html> [--notes-file notes.json] [--note 週次=一段話 ...]
 只用 Python 標準函式庫。網址含私人代碼，不要寫進程式庫。
 """
 import sys, re, json, html, difflib, urllib.request, datetime as dt
@@ -190,8 +190,15 @@ def main():
     args = sys.argv[1:]
     url, out = args[0].rstrip('/'), args[1]
     notes = {}
+    if '--notes-file' in args:
+        try:
+            notes.update({int(k): v for k, v in json.load(open(args[args.index('--notes-file') + 1], encoding='utf-8')).items()})
+        except FileNotFoundError:
+            pass
     if '--note' in args:
         for a in args[args.index('--note') + 1:]:
+            if a.startswith('--'):
+                break
             n, _, t = a.partition('=')
             notes[int(n)] = t
     base = url.split('/s/')[0]
