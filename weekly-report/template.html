@@ -97,8 +97,8 @@ function show(i){
   const wk='日一二三四五六';
   let h='';
   if(r.note)h+=`<section><h2>本週一句話</h2><div class="note">${e(r.note)}</div></section>`;
-  h+=`<section><h2>每天完成幾件<small>週日到週六</small></h2><div class="chart">${r.per_day.map(d=>`<div class="col"><span class="v">${d[1]||''}</span><div class="bar" style="height:${d[1]/mx*80}%"></div></div>`).join('')}</div>
-  <div class="days">${r.per_day.map((d,k)=>`<div>${e(d[0])}<i>週${wk[k]}${r.pend_day[k]&&r.pend_day[k][1]!=null?' · 待辦'+r.pend_day[k][1]:''}</i></div>`).join('')}</div>
+  h+=`<section><h2>每天完成幾件<small>週一到週日</small></h2><div class="chart">${r.per_day.map(d=>`<div class="col"><span class="v">${d[1]||''}</span><div class="bar" style="height:${d[1]/mx*80}%"></div></div>`).join('')}</div>
+  <div class="days">${r.per_day.map((d,k)=>`<div>${e(d[0])}<i>週${e(d[2]||wk[k])}${r.pend_day[k]&&r.pend_day[k][1]!=null?' · 待辦'+r.pend_day[k][1]:''}</i></div>`).join('')}</div>
   <p class="muted">柱子是當天打勾完成的件數；下面小字是當天晚上清單上還有幾件待辦。交辦同事完成的不算在柱子裡。</p></section>`;
   h+=`<section><h2>本週完成<small>${r.done_total} 項</small></h2>${sortG(r.done_by).map(([s,l])=>`<div class="grp"><h3>${e(s)} <em>${l.length} 項</em></h3><ul>${l.map(t=>`<li><span class="ck">✓</span><span class="t">${e(t)}</span></li>`).join('')}</ul></div>`).join('')}</section>`;
   if(r.oldest.length)h+=`<section><h2>拖最久的事<small>建議下週優先處理</small></h2><ul>${r.oldest.map(p=>`<li><span class="t">${e(p.text)}</span><span class="tag">${e(p.site)}</span><span class="tag old">${p.carried?'上週就有':p.age?'已 '+p.age+' 天':'本週新增'}</span></li>`).join('')}</ul></section>`;

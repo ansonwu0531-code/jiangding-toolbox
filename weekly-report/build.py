@@ -177,7 +177,7 @@ def analyse(w, snaps, prev_last, today):
         'done_total': len(w['done']), 'done_by': done_by,
         'pending_total': sum(len(v) for v in pending.values()), 'pending': pending,
         'vanished': vanished, 'new': len(new),
-        'per_day': [[d, len(v)] for d, v in per_day.items()],
+        'per_day': [[d, len(v), '一二三四五六日'[days[i].weekday()]] for i, (d, v) in enumerate(per_day.items())],
         'pend_day': [[d, v] for d, v in pend_day.items()],
         'upcoming': upcoming, 'oldest': oldest,
         'snap_count': len(snaps), 'notes': [s['note'] for s in snaps if s['note']],
@@ -205,11 +205,11 @@ def main():
     page = get(url)
     weeks = parse_weeks(page, base)
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date()
-    # 只做已結束的週（週六已過）
+    # 做到今天為止已到最後一天的週（週日早上就出本週週報）
     done_weeks = []
     for w in weeks:
         days = week_days(w, today.year if w['rng'][2] <= today.month else today.year - 1)
-        if days[-1] < today:
+        if days[-1] <= today:
             done_weeks.append(w)
     if '--include-current' in args:
         done_weeks = weeks
