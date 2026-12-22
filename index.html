@@ -263,7 +263,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
 
 .pdfbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(94vw,520px);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px #0004;padding:14px 16px;z-index:30}.pdfbar b{display:block;font-size:17px}.pdfbar small{display:block;color:var(--mute);font-size:13px;word-break:break-all}.pdfbar .acts{margin-top:10px}
 .agr{border-top:1px solid var(--line);padding-top:4px;margin-top:8px}.agr:first-child{border-top:0}.agr textarea{margin-top:6px;min-height:64px}
-.half{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.half small{color:var(--mute);font-size:14px}.half[hidden]{display:none}.half label{display:flex;align-items:center;gap:6px;margin:0}.half label input{width:96px;text-align:center;color:var(--ink)}
+.half{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.half small{color:var(--mute);font-size:14px}.half[hidden]{display:none}.half label{display:flex;align-items:center;gap:6px;margin:0}.half.bars{flex-direction:column;align-items:flex-start}.half label input{width:96px;text-align:center;color:var(--ink)}.half.bars label input{width:130px}
 .agm{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}.agm h4{margin:0 0 6px;font-size:16px}.agm th,.agm td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}.agm th:first-child,.agm td:first-child{text-align:left;overflow-wrap:anywhere}.agm th{color:var(--mute);font-weight:400}.agm tr:last-child td{font-weight:700;border-bottom:0}
 .agl{margin-top:8px}.agl th,.agl td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.agl th{color:var(--mute);font-weight:400}.agl th,.agl td:not(:last-child){white-space:nowrap}.agl td:last-child{white-space:pre-wrap;overflow-wrap:anywhere}
 .spick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:4px}.spick select{font-weight:700}.spick a.btn{text-decoration:none}.saddr{margin:4px 0 8px;font-size:13px;color:var(--mute)}
@@ -284,7 +284,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
   <div class="wrap">
     <nav class="list" id="tools"></nav>
     <p style="text-align:center;margin-top:14px"><a class="btn sm" href="#site" id="bk-go">資料備份與搬移</a></p>
-    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-22e（預拌車可記強度和米數並帶入施工日誌、人力派遣半天與出工明細）</p>
+    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-22f（新增鋼筋板車公斤數、預拌車強度和米數、人力派遣半天與出工明細）</p>
     <p class="note">所有資料只存在這台裝置的瀏覽器中，換手機或清除瀏覽資料會不見，請定期匯出備份。</p>
   </div>
 </section>
@@ -1488,7 +1488,7 @@ formS(null);drawPick();listS();
 
 /* ===== daily ===== */
 const WEATHER=['晴','多雲','陰','雨','大雨','颱風'],STAT=['正常施工','上午停工','下午停工','全天停工'];
-const TRADES=['模板工','鋼筋工','泥作工','水電工','粗工','鐵工','油漆工','防水工'],MACH=['挖土機','吊車','混凝土泵浦車','預拌車','發電機','高空作業車'];
+const TRADES=['模板工','鋼筋工','泥作工','水電工','粗工','鐵工','油漆工','防水工'],MACH=['挖土機','吊車','混凝土泵浦車','預拌車','鋼筋板車','發電機','高空作業車'];
 const WD='日一二三四五六',wday=d=>d?`${d}（${WD[new Date(d+'T00:00').getDay()]}）`:'';
 const MAXP=20;
 /* records live in IndexedDB (photos are big); localStorage is the fallback */
@@ -1507,14 +1507,17 @@ const mark=()=>{dirty=true};
 const chipRow=(el,opts,val,set)=>{el.innerHTML=opts.map(w=>`<button type="button" class="chip${w===val?' on':''}">${w}</button>`).join('');el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.textContent===val?'':b.textContent;set(v);mark();chipRow(el,opts,v,set)})};
 /* 預拌車：多記混凝土強度 psi 和米數 m3；同一天可以加好幾筆（不同強度分開記） */
 const MIX='預拌車',PSI=['2000','3000','4000'],isMix=c=>(c.t||'').trim()===MIX;
-const eqTxt=c=>{const x=isMix(c)?[c.psi?c.psi+' psi':'',+c.m3?c.m3+' m³':''].filter(Boolean).join('，'):'';return c.t+' '+c.n+(x?'（'+x+'）':'')};
+/* 鋼筋板車：三種鋼筋各記公斤數，存在 kg:{混合鋼筋,高拉鋼筋,中拉鋼筋} */
+const BARCAR='鋼筋板車',BARS=['混合鋼筋','高拉鋼筋','中拉鋼筋'],isBar=c=>(c.t||'').trim()===BARCAR;
+const eqTxt=c=>{const x=isBar(c)?BARS.filter(b=>+c.kg?.[b]).map(b=>b+' '+c.kg[b]+' 公斤').join('，'):isMix(c)?[c.psi?c.psi+' psi':'',+c.m3?c.m3+' m³':''].filter(Boolean).join('，'):'';return c.t+' '+c.n+(x?'（'+x+'）':'')};
 const qty=(key,list,qEl,rEl,ph)=>{
   const arr=D[key];
   qEl.innerHTML=list.filter(t=>t===MIX||!arr.some(a=>a.t===t)).map(t=>`<button type="button" class="qc">＋ ${t}</button>`).join('')||'<span class="hint" style="margin:0">常用項目都加了</span>';
   qEl.querySelectorAll('.qc').forEach(b=>b.onclick=()=>{arr.push({t:b.textContent.slice(2),n:1});mark();qty(key,list,qEl,rEl,ph)});
-  rEl.innerHTML=arr.map((p,i)=>`<div class="qrow"><input data-i="${i}" value="${esc(p.t)}" placeholder="${ph}" aria-label="${ph}"><span class="step"><button type="button" data-m="${i}" aria-label="減少">−</button><input data-q="${i}" type="number" inputmode="numeric" min="0" value="${esc(p.n)}" aria-label="數量"><button type="button" data-p="${i}" aria-label="增加">＋</button></span><button class="btn" data-del="${i}" aria-label="刪除">✕</button></div>${key==='equip'?`<div class="half" data-mix="${i}"${isMix(p)?'':' hidden'}>${PSI.map(v=>`<button type="button" class="chip${p.psi===v?' on':''}" data-psi="${i}" data-v="${v}" aria-pressed="${p.psi===v}">${v} psi</button>`).join('')}<label><input data-m3="${i}" type="number" inputmode="decimal" min="0" step="any" value="${esc(p.m3??'')}" placeholder="米數" aria-label="米數（立方米）">米（m³）</label></div>`:''}`).join('');
+  rEl.innerHTML=arr.map((p,i)=>`<div class="qrow"><input data-i="${i}" value="${esc(p.t)}" placeholder="${ph}" aria-label="${ph}"><span class="step"><button type="button" data-m="${i}" aria-label="減少">−</button><input data-q="${i}" type="number" inputmode="numeric" min="0" value="${esc(p.n)}" aria-label="數量"><button type="button" data-p="${i}" aria-label="增加">＋</button></span><button class="btn" data-del="${i}" aria-label="刪除">✕</button></div>${key==='equip'?`<div class="half" data-mix="${i}"${isMix(p)?'':' hidden'}>${PSI.map(v=>`<button type="button" class="chip${p.psi===v?' on':''}" data-psi="${i}" data-v="${v}" aria-pressed="${p.psi===v}">${v} psi</button>`).join('')}<label><input data-m3="${i}" type="number" inputmode="decimal" min="0" step="any" value="${esc(p.m3??'')}" placeholder="米數" aria-label="米數（立方米）">米（m³）</label></div><div class="half bars" data-bar="${i}"${isBar(p)?'':' hidden'}>${BARS.map(b=>`<label><span>${b}</span><input data-kg="${i}" data-b="${b}" type="number" inputmode="decimal" min="0" step="any" value="${esc(p.kg?.[b]??'')}" placeholder="公斤數" aria-label="${b}公斤數">公斤</label>`).join('')}</div>`:''}`).join('');
   const re=()=>qty(key,list,qEl,rEl,ph);
-  rEl.querySelectorAll('[data-i]').forEach(x=>x.oninput=()=>{const p=arr[x.dataset.i];p.t=x.value;mark();const m=rEl.querySelector(`[data-mix="${x.dataset.i}"]`);if(m)m.hidden=!isMix(p)});
+  rEl.querySelectorAll('[data-i]').forEach(x=>x.oninput=()=>{const p=arr[x.dataset.i];p.t=x.value;mark();const m=rEl.querySelector(`[data-mix="${x.dataset.i}"]`);if(m)m.hidden=!isMix(p);const k=rEl.querySelector(`[data-bar="${x.dataset.i}"]`);if(k)k.hidden=!isBar(p)});
+  rEl.querySelectorAll('[data-kg]').forEach(x=>x.oninput=()=>{const p=arr[x.dataset.kg];(p.kg=p.kg||{})[x.dataset.b]=x.value;mark()});
   rEl.querySelectorAll('[data-psi]').forEach(b=>b.onclick=()=>{const p=arr[b.dataset.psi];p.psi=p.psi===b.dataset.v?'':b.dataset.v;mark();re()});
   rEl.querySelectorAll('[data-m3]').forEach(x=>x.oninput=()=>{arr[x.dataset.m3].m3=x.value;mark()});
   rEl.querySelectorAll('[data-q]').forEach(x=>x.oninput=()=>{arr[x.dataset.q].n=x.value;mark();crewTotal()});
@@ -2117,7 +2120,9 @@ const fromDaily=quiet=>{const rs=dailyOf(L.date);if(!rs.length){if(!quiet)toast(
   sum('ag','（派遣）').forEach((n,t)=>add(L.crew,t,n));sum('crew').forEach((n,t)=>add(L.crew,t,n));sum('equip').forEach((n,t)=>add(L.equip,t,n));
   /* 預拌車的強度和米數記到「材料管理」：每種強度一列，累計使用數量才會分開算 */
   const mx=new Map();rs.forEach(r=>(r.equip||[]).filter(c=>isMix(c)&&(c.psi||n2(c.m3))).forEach(c=>{const k='預拌混凝土'+(c.psi?' '+c.psi+' psi':'');mx.set(k,(mx.get(k)||0)+n2(c.m3))}));
-  mx.forEach((v,name)=>{const q=v?String(+v.toFixed(3)):'',o=L.mats.find(m=>m.name===name);if(!o){L.mats.push({name,unit:'m³',cqty:'',qty:q});ch=true}else if(q&&!n2(o.qty)){o.qty=q;ch=true}});
+  const kx=new Map();rs.forEach(r=>(r.equip||[]).filter(isBar).forEach(c=>BARS.forEach(b=>{const v=n2(c.kg?.[b]);if(v)kx.set(b,(kx.get(b)||0)+v)})));
+  const addM=unit=>(v,name)=>{const q=v?String(+v.toFixed(3)):'',o=L.mats.find(m=>m.name===name);if(!o){L.mats.push({name,unit,cqty:'',qty:q});ch=true}else if(q&&!n2(o.qty)){o.qty=q;ch=true}};
+  mx.forEach(addM('m³'));kx.forEach(addM('kg'));
   const lines=[];rs.forEach(r=>{if(r.work)lines.push(r.work);(r.ag||[]).filter(a=>a.w).forEach(a=>lines.push(a.t+'（派遣）：'+a.w))});
   const nl=lines.flatMap(x=>x.split('\n')).map(x=>x.trim()).filter(x=>x&&!(L.worknote||'').includes(x));if(nl.length){L.worknote=[L.worknote,...[...new Set(nl)]].filter(Boolean).join('\n');ch=true}
   const iss=[...new Set(rs.map(r=>r.issue).filter(x=>x&&x!=='無'))].filter(x=>!(L.imp||'').includes(x));if(iss.length){L.imp=[L.imp,...iss].filter(Boolean).join('\n');ch=true}
