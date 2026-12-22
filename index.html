@@ -284,7 +284,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
   <div class="wrap">
     <nav class="list" id="tools"></nav>
     <p style="text-align:center;margin-top:14px"><a class="btn sm" href="#site" id="bk-go">資料備份與搬移</a></p>
-    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-22d（預拌車可記強度和米數、人力派遣半天與出工明細）</p>
+    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-22e（預拌車可記強度和米數並帶入施工日誌、人力派遣半天與出工明細）</p>
     <p class="note">所有資料只存在這台裝置的瀏覽器中，換手機或清除瀏覽資料會不見，請定期匯出備份。</p>
   </div>
 </section>
@@ -2115,6 +2115,9 @@ const fromDaily=quiet=>{const rs=dailyOf(L.date);if(!rs.length){if(!quiet)toast(
   const sum=(key,suf='')=>{const m=new Map();rs.forEach(r=>(r[key]||[]).forEach(c=>{if(c.t)m.set(c.t+suf,(m.get(c.t+suf)||0)+n2(c.n))}));return m};
   const last=rs[rs.length-1];if(!L.wam&&rs.some(r=>r.wam)){L.wam=[...rs].reverse().find(r=>r.wam).wam;ch=true}if(!L.wpm&&rs.some(r=>r.wpm)){L.wpm=[...rs].reverse().find(r=>r.wpm).wpm;ch=true}
   sum('ag','（派遣）').forEach((n,t)=>add(L.crew,t,n));sum('crew').forEach((n,t)=>add(L.crew,t,n));sum('equip').forEach((n,t)=>add(L.equip,t,n));
+  /* 預拌車的強度和米數記到「材料管理」：每種強度一列，累計使用數量才會分開算 */
+  const mx=new Map();rs.forEach(r=>(r.equip||[]).filter(c=>isMix(c)&&(c.psi||n2(c.m3))).forEach(c=>{const k='預拌混凝土'+(c.psi?' '+c.psi+' psi':'');mx.set(k,(mx.get(k)||0)+n2(c.m3))}));
+  mx.forEach((v,name)=>{const q=v?String(+v.toFixed(3)):'',o=L.mats.find(m=>m.name===name);if(!o){L.mats.push({name,unit:'m³',cqty:'',qty:q});ch=true}else if(q&&!n2(o.qty)){o.qty=q;ch=true}});
   const lines=[];rs.forEach(r=>{if(r.work)lines.push(r.work);(r.ag||[]).filter(a=>a.w).forEach(a=>lines.push(a.t+'（派遣）：'+a.w))});
   const nl=lines.flatMap(x=>x.split('\n')).map(x=>x.trim()).filter(x=>x&&!(L.worknote||'').includes(x));if(nl.length){L.worknote=[L.worknote,...[...new Set(nl)]].filter(Boolean).join('\n');ch=true}
   const iss=[...new Set(rs.map(r=>r.issue).filter(x=>x&&x!=='無'))].filter(x=>!(L.imp||'').includes(x));if(iss.length){L.imp=[L.imp,...iss].filter(Boolean).join('\n');ch=true}
