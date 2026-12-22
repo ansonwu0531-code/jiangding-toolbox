@@ -265,6 +265,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
 .agr{border-top:1px solid var(--line);padding-top:4px;margin-top:8px}.agr:first-child{border-top:0}.agr textarea{margin-top:6px;min-height:64px}
 .half{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.half small{color:var(--mute);font-size:14px}
 .agm{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}.agm h4{margin:0 0 6px;font-size:16px}.agm th,.agm td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}.agm th:first-child,.agm td:first-child{text-align:left;overflow-wrap:anywhere}.agm th{color:var(--mute);font-weight:400}.agm tr:last-child td{font-weight:700;border-bottom:0}
+.agl{margin-top:8px}.agl th,.agl td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.agl th{color:var(--mute);font-weight:400}.agl th,.agl td:not(:last-child){white-space:nowrap}.agl td:last-child{white-space:pre-wrap;overflow-wrap:anywhere}
 .spick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:4px}.spick select{font-weight:700}.spick a.btn{text-decoration:none}.saddr{margin:4px 0 8px;font-size:13px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}table{font-size:13px}}
@@ -283,7 +284,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
   <div class="wrap">
     <nav class="list" id="tools"></nav>
     <p style="text-align:center;margin-top:14px"><a class="btn sm" href="#site" id="bk-go">資料備份與搬移</a></p>
-    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-22b（人力派遣可記半天、當月派遣統計、LINE 缺失表按鈕）</p>
+    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-22c（人力派遣可記半天、當月派遣統計與出工明細、LINE 缺失表按鈕）</p>
     <p class="note">所有資料只存在這台裝置的瀏覽器中，換手機或清除瀏覽資料會不見，請定期匯出備份。</p>
   </div>
 </section>
@@ -339,6 +340,8 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
         <div id="d-ag"></div>
         <div class="acts" style="margin-top:8px"><button class="btn sm" id="d-ag-add">＋ 其他派遣</button></div>
         <div class="total" id="d-ag-total"></div>
+        <div class="acts" style="margin-top:8px"><button type="button" class="btn sm" id="d-ag-lbtn" aria-expanded="false" aria-controls="d-ag-list"></button></div>
+        <div class="agl" id="d-ag-list" hidden></div>
         <div class="agm" id="d-ag-month"></div>
       </div>
       <div class="panel">
@@ -1526,10 +1529,10 @@ const agWorks=r=>(r.ag||[]).reduce((s,a)=>s+agWork(a),0);
 const wk=v=>String(+v.toFixed(2));
 const agTxt=r=>agSum(r)+' 人，記 '+wk(agWorks(r))+' 工';
 /* 當月派遣統計：同工地、同月份的已存紀錄，加上正在編輯的這一筆 */
-const agMonth=r=>{const ym=(r.date||'').slice(0,7),sid=r.site||cur,m=new Map(),days=new Set();
+const agMonth=r=>{const ym=(r.date||'').slice(0,7),sid=r.site||cur,m=new Map(),days=new Set(),list=[];
   [...daily.filter(x=>x.id!==r.id&&(x.site||sites[0].id)===sid),r].filter(x=>ym&&(x.date||'').slice(0,7)===ym).forEach(x=>(x.ag||[]).forEach(a=>{if(!agWork(a))return;
-    const t=(a.t||'').trim()||'未填名稱',o=m.get(t)||{d:new Set(),w:0};o.d.add(x.date);o.w+=agWork(a);m.set(t,o);days.add(x.date)}));
-  return{ym,rows:[...m].map(([t,o])=>({t,d:o.d.size,w:o.w})).sort((a,b)=>b.w-a.w),d:days.size}};
+    const t=(a.t||'').trim()||'未填名稱',o=m.get(t)||{d:new Set(),w:0};o.d.add(x.date);o.w+=agWork(a);m.set(t,o);days.add(x.date);list.push({date:x.date,t,w:agWork(a),h:agHalf(a)?a.h:'',c:(a.w||'').trim()})}));
+  return{ym,list:list.sort((a,b)=>b.date.localeCompare(a.date)),rows:[...m].map(([t,o])=>({t,d:o.d.size,w:o.w})).sort((a,b)=>b.w-a.w),d:days.size}};
 function drawAg(){D.ag=D.ag||[];const arr=D.ag,re=drawAg;
   $('#d-agq').innerHTML=AGS.filter(t=>!arr.some(a=>a.t===t)).map(t=>`<button type="button" class="qc">＋ ${esc(t)}</button>`).join('')||'<span class="hint" style="margin:0">都加了</span>';
   $('#d-agq').querySelectorAll('.qc').forEach(b=>b.onclick=()=>{arr.push({t:b.textContent.slice(2),n:1,w:''});mark();re();const x=$('#d-ag').querySelectorAll('textarea');x[x.length-1].focus()});
@@ -1538,14 +1541,19 @@ function drawAg(){D.ag=D.ag||[];const arr=D.ag,re=drawAg;
   el.querySelectorAll('[data-i]').forEach(x=>x.oninput=()=>{arr[x.dataset.i].t=x.value;mark();agTotal()});
   el.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{const p=arr[b.dataset.h],v=b.textContent;p.h=['上午','下午'].filter(h=>(p.h||'').includes(h)!==(h===v)).join('');mark();re()});
   el.querySelectorAll('[data-q]').forEach(x=>x.oninput=()=>{arr[x.dataset.q].n=x.value;mark();agTotal()});
-  el.querySelectorAll('[data-w]').forEach(x=>x.oninput=()=>{arr[x.dataset.w].w=x.value;mark()});
+  el.querySelectorAll('[data-w]').forEach(x=>x.oninput=()=>{arr[x.dataset.w].w=x.value;mark();agTotal()});
   el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const p=arr[b.dataset.m];p.n=Math.max(0,(+p.n||0)-1);mark();re()});
   el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=arr[b.dataset.p];p.n=(+p.n||0)+1;mark();re()});
   el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{arr.splice(+b.dataset.del,1);mark();re()});
   agTotal()}
+/* 派遣出工明細：當月每一筆的工數、日期（星期）、本日工作內容，新的在上面 */
+let agOpen=false;
+const drawAgList=m=>{const b=$('#d-ag-lbtn'),el=$('#d-ag-list');b.parentNode.hidden=!m.ym;b.textContent=(agOpen?'收起 ':'看 ')+(+m.ym.slice(5))+' 月派遣出工明細（'+m.list.length+' 筆）';b.setAttribute('aria-expanded',agOpen);el.hidden=!agOpen||!m.ym;
+  el.innerHTML=m.list.length?`<table><tr><th>工數</th><th>日期</th><th>本日工作內容</th></tr>${m.list.map(x=>`<tr><td>${wk(x.w)}</td><td>${+x.date.slice(5,7)}/${+x.date.slice(8)}（${WD[new Date(x.date+'T00:00').getDay()]}）</td><td><b>${esc(x.t)}</b>${x.h?'（'+x.h+'）':''}\n${esc(x.c)||'未填工作內容'}</td></tr>`).join('')}</table>`:'<p class="hint" style="margin:0">這個月還沒有派遣出工</p>'};
+$('#d-ag-lbtn').onclick=()=>{agOpen=!agOpen;drawAgList(agMonth(D))};
 const agTotal=()=>{const ag=D.ag||[];$('#d-ag-total').textContent=ag.length?'派遣合計 '+agTxt(D):'';
   $('#d-ag').querySelectorAll('[data-hw]').forEach(x=>{const a=ag[x.dataset.hw];x.textContent=(agHalf(a)?'半天':'整天')+'，記 '+wk(agWork(a))+' 工'});
-  const m=agMonth(D);$('#d-ag-month').hidden=!m.ym;$('#d-ag-month').innerHTML=`<h4>${+m.ym.slice(0,4)} 年 ${+m.ym.slice(5)} 月派遣出工統計</h4>`+(m.rows.length?`<table><tr><th>派遣</th><th>天數</th><th>工數</th></tr>${m.rows.map(x=>`<tr><td>${esc(x.t)}</td><td>${x.d}</td><td>${wk(x.w)}</td></tr>`).join('')}<tr><td>合計</td><td>${m.d}</td><td>${wk(m.rows.reduce((s,x)=>s+x.w,0))}</td></tr></table>`:'<p class="hint" style="margin:0">這個月還沒有派遣出工</p>')};
+  const m=agMonth(D);drawAgList(m);$('#d-ag-month').hidden=!m.ym;$('#d-ag-month').innerHTML=`<h4>${+m.ym.slice(0,4)} 年 ${+m.ym.slice(5)} 月派遣出工統計</h4>`+(m.rows.length?`<table><tr><th>派遣</th><th>天數</th><th>工數</th></tr>${m.rows.map(x=>`<tr><td>${esc(x.t)}</td><td>${x.d}</td><td>${wk(x.w)}</td></tr>`).join('')}<tr><td>合計</td><td>${m.d}</td><td>${wk(m.rows.reduce((s,x)=>s+x.w,0))}</td></tr></table>`:'<p class="hint" style="margin:0">這個月還沒有派遣出工</p>')};
 const head=()=>{$('#d-hdate').textContent=wday(D.date);const saved=daily.some(r=>r.id===D.id);$('#d-badge').textContent=saved?'已存':'新的';$('#d-badge').classList.toggle('saved',saved);$('#d-del').hidden=!saved};
 const fillD=()=>{['date','work','issue','plan','who'].forEach(k=>$('#d-'+k).value=D[k]||'');
   chipRow($('#d-wam'),WEATHER,D.wam,v=>D.wam=v);chipRow($('#d-wpm'),WEATHER,D.wpm,v=>D.wpm=v);chipRow($('#d-stat'),STAT,D.stat,v=>D.stat=v);
