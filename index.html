@@ -263,7 +263,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
 
 .pdfbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(94vw,520px);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px #0004;padding:14px 16px;z-index:30}.pdfbar b{display:block;font-size:17px}.pdfbar small{display:block;color:var(--mute);font-size:13px;word-break:break-all}.pdfbar .acts{margin-top:10px}
 .agr{border-top:1px solid var(--line);padding-top:4px;margin-top:8px}.agr:first-child{border-top:0}.agr textarea{margin-top:6px;min-height:64px}
-.half{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.half small{color:var(--mute);font-size:14px}
+.half{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.half small{color:var(--mute);font-size:14px}.half[hidden]{display:none}.half label{display:flex;align-items:center;gap:6px;margin:0}.half label input{width:96px;text-align:center;color:var(--ink)}
 .agm{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}.agm h4{margin:0 0 6px;font-size:16px}.agm th,.agm td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}.agm th:first-child,.agm td:first-child{text-align:left;overflow-wrap:anywhere}.agm th{color:var(--mute);font-weight:400}.agm tr:last-child td{font-weight:700;border-bottom:0}
 .agl{margin-top:8px}.agl th,.agl td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.agl th{color:var(--mute);font-weight:400}.agl th,.agl td:not(:last-child){white-space:nowrap}.agl td:last-child{white-space:pre-wrap;overflow-wrap:anywhere}
 .spick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:4px}.spick select{font-weight:700}.spick a.btn{text-decoration:none}.saddr{margin:4px 0 8px;font-size:13px;color:var(--mute)}
@@ -284,7 +284,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
   <div class="wrap">
     <nav class="list" id="tools"></nav>
     <p style="text-align:center;margin-top:14px"><a class="btn sm" href="#site" id="bk-go">資料備份與搬移</a></p>
-    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-22c（人力派遣可記半天、當月派遣統計與出工明細、LINE 缺失表按鈕）</p>
+    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-22d（預拌車可記強度和米數、人力派遣半天與出工明細）</p>
     <p class="note">所有資料只存在這台裝置的瀏覽器中，換手機或清除瀏覽資料會不見，請定期匯出備份。</p>
   </div>
 </section>
@@ -1505,13 +1505,18 @@ const blankD=()=>({id:uid(),date:today(),proj:site().name,site:cur,wam:'',wpm:''
 const crewSum=r=>r.crew.reduce((s,c)=>s+(+c.n||0),0);
 const mark=()=>{dirty=true};
 const chipRow=(el,opts,val,set)=>{el.innerHTML=opts.map(w=>`<button type="button" class="chip${w===val?' on':''}">${w}</button>`).join('');el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.textContent===val?'':b.textContent;set(v);mark();chipRow(el,opts,v,set)})};
+/* 預拌車：多記混凝土強度 psi 和米數 m3；同一天可以加好幾筆（不同強度分開記） */
+const MIX='預拌車',PSI=['2000','3000','4000'],isMix=c=>(c.t||'').trim()===MIX;
+const eqTxt=c=>{const x=isMix(c)?[c.psi?c.psi+' psi':'',+c.m3?c.m3+' m³':''].filter(Boolean).join('，'):'';return c.t+' '+c.n+(x?'（'+x+'）':'')};
 const qty=(key,list,qEl,rEl,ph)=>{
   const arr=D[key];
-  qEl.innerHTML=list.filter(t=>!arr.some(a=>a.t===t)).map(t=>`<button type="button" class="qc">＋ ${t}</button>`).join('')||'<span class="hint" style="margin:0">常用項目都加了</span>';
+  qEl.innerHTML=list.filter(t=>t===MIX||!arr.some(a=>a.t===t)).map(t=>`<button type="button" class="qc">＋ ${t}</button>`).join('')||'<span class="hint" style="margin:0">常用項目都加了</span>';
   qEl.querySelectorAll('.qc').forEach(b=>b.onclick=()=>{arr.push({t:b.textContent.slice(2),n:1});mark();qty(key,list,qEl,rEl,ph)});
-  rEl.innerHTML=arr.map((p,i)=>`<div class="qrow"><input data-i="${i}" value="${esc(p.t)}" placeholder="${ph}" aria-label="${ph}"><span class="step"><button type="button" data-m="${i}" aria-label="減少">−</button><input data-q="${i}" type="number" inputmode="numeric" min="0" value="${esc(p.n)}" aria-label="數量"><button type="button" data-p="${i}" aria-label="增加">＋</button></span><button class="btn" data-del="${i}" aria-label="刪除">✕</button></div>`).join('');
+  rEl.innerHTML=arr.map((p,i)=>`<div class="qrow"><input data-i="${i}" value="${esc(p.t)}" placeholder="${ph}" aria-label="${ph}"><span class="step"><button type="button" data-m="${i}" aria-label="減少">−</button><input data-q="${i}" type="number" inputmode="numeric" min="0" value="${esc(p.n)}" aria-label="數量"><button type="button" data-p="${i}" aria-label="增加">＋</button></span><button class="btn" data-del="${i}" aria-label="刪除">✕</button></div>${key==='equip'?`<div class="half" data-mix="${i}"${isMix(p)?'':' hidden'}>${PSI.map(v=>`<button type="button" class="chip${p.psi===v?' on':''}" data-psi="${i}" data-v="${v}" aria-pressed="${p.psi===v}">${v} psi</button>`).join('')}<label><input data-m3="${i}" type="number" inputmode="decimal" min="0" step="any" value="${esc(p.m3??'')}" placeholder="米數" aria-label="米數（立方米）">米（m³）</label></div>`:''}`).join('');
   const re=()=>qty(key,list,qEl,rEl,ph);
-  rEl.querySelectorAll('[data-i]').forEach(x=>x.oninput=()=>{arr[x.dataset.i].t=x.value;mark()});
+  rEl.querySelectorAll('[data-i]').forEach(x=>x.oninput=()=>{const p=arr[x.dataset.i];p.t=x.value;mark();const m=rEl.querySelector(`[data-mix="${x.dataset.i}"]`);if(m)m.hidden=!isMix(p)});
+  rEl.querySelectorAll('[data-psi]').forEach(b=>b.onclick=()=>{const p=arr[b.dataset.psi];p.psi=p.psi===b.dataset.v?'':b.dataset.v;mark();re()});
+  rEl.querySelectorAll('[data-m3]').forEach(x=>x.oninput=()=>{arr[x.dataset.m3].m3=x.value;mark()});
   rEl.querySelectorAll('[data-q]').forEach(x=>x.oninput=()=>{arr[x.dataset.q].n=x.value;mark();crewTotal()});
   rEl.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const p=arr[b.dataset.m];p.n=Math.max(0,(+p.n||0)-1);mark();re()});
   rEl.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=arr[b.dataset.p];p.n=(+p.n||0)+1;mark();re()});
@@ -1573,7 +1578,7 @@ $('#d-cam').onchange=addPhotos;$('#d-alb').onchange=addPhotos;
 $('#d-ag-add').onclick=()=>{D.ag.push({t:'',n:1,w:''});mark();drawAg();const x=$('#d-ag').querySelectorAll('[data-i]');x[x.length-1].focus()};
 $('#d-crew-add').onclick=()=>{D.crew.push({t:'',n:1});mark();drawCrew();const x=$('#d-crew').querySelectorAll('[data-i]');x[x.length-1].focus()};
 $('#d-equip-add').onclick=()=>{D.equip.push({t:'',n:1});mark();drawEquip();const x=$('#d-equip').querySelectorAll('[data-i]');x[x.length-1].focus()};
-$('#d-copy').onclick=()=>{const prev=daily.filter(r=>inSite(r)&&r.id!==D.id).sort((a,b)=>b.date.localeCompare(a.date))[0];if(!prev){toast('還沒有上一筆紀錄');return}D.crew=structuredClone(prev.crew);D.equip=structuredClone(prev.equip);D.ag=(prev.ag||[]).map(a=>({t:a.t,n:a.n,w:''}));mark();drawAg();drawCrew();drawEquip();toast('已帶入 '+prev.date+' 的派遣、出工與機具')};
+$('#d-copy').onclick=()=>{const prev=daily.filter(r=>inSite(r)&&r.id!==D.id).sort((a,b)=>b.date.localeCompare(a.date))[0];if(!prev){toast('還沒有上一筆紀錄');return}D.crew=structuredClone(prev.crew);D.equip=prev.equip.map(c=>({t:c.t,n:c.n}));D.ag=(prev.ag||[]).map(a=>({t:a.t,n:a.n,w:''}));mark();drawAg();drawCrew();drawEquip();toast('已帶入 '+prev.date+' 的派遣、出工與機具')};
 const showD=m=>{$('#d-home').hidden=m!=='home';$('#d-ed').hidden=m!=='ed';$('#d-pv').hidden=m!=='pv';document.body.classList.toggle('pvon',m==='pv');scrollTo(0,0)};
 const openD=r=>{D=r;D.proj=D.proj||site().name;dirty=false;$('#d-close').textContent='✕ 關閉';fillD();showD('ed')};
 $('#d-new').onclick=()=>openD(blankD());
@@ -1588,7 +1593,7 @@ const sheet=r=>`<h1><img src="logo.png" alt="">將鼎營造　工地每日紀錄
 <tr><th>上午天氣</th><td>${esc(r.wam)||'—'}</td><th>下午天氣</th><td>${esc(r.wpm)||'—'}</td></tr>
 ${(r.ag||[]).length?`<tr><th>人力派遣</th><td colspan="3">${r.ag.map(a=>`<b>${esc(a.t)} ${esc(a.n)} 人${agHalf(a)?`（${a.h}，${wk(agWork(a))} 工）`:''}</b>${a.w?'：'+esc(a.w):''}`).join('<br>')}<br><b>派遣合計 ${agTxt(r)}</b>${r.crew.length?`（含出工共 ${crewSum(r)+agSum(r)} 人）`:''}</td></tr>`:''}
 <tr><th>出工</th><td colspan="3">${r.crew.map(c=>esc(c.t)+' '+esc(c.n)+' 人').join('、')||'—'}${r.crew.length?`<br><b>合計 ${crewSum(r)} 人</b>`:''}</td></tr>
-<tr><th>機具</th><td colspan="3">${r.equip.map(c=>esc(c.t)+' '+esc(c.n)).join('、')||'—'}</td></tr>
+<tr><th>機具</th><td colspan="3">${r.equip.map(c=>esc(eqTxt(c))).join('、')||'—'}</td></tr>
 <tr><th>今日施作項目</th><td colspan="3" style="white-space:pre-wrap">${esc(r.work)||'—'}</td></tr>
 <tr><th>異常與待處理</th><td colspan="3" style="white-space:pre-wrap">${esc(r.issue)||'無'}</td></tr>
 <tr><th>明日預定</th><td colspan="3" style="white-space:pre-wrap">${esc(r.plan)||'—'}</td></tr></table>
@@ -1603,7 +1608,7 @@ const sitePick=x=>{const sel=$('#'+x+'-ssel');if(!sel)return;sel.innerHTML=sites
 const listD=()=>{$('#d-site').textContent=site().name;sitePick('d');const l=daily.filter(inSite).sort((a,b)=>b.date.localeCompare(a.date));
   $('#d-list').innerHTML=l.length?l.map(r=>`<div class="rec"><span class="t"><b>${esc(wday(r.date))}</b> ${esc(r.proj)}${r.sample?' <span class="tag">範例</span>':''}<small>${esc(r.wam||'—')}／${esc(r.wpm||'—')} · ${esc(r.stat||'正常施工')} · ${agSum(r)?'派遣 '+agSum(r)+' 人（'+wk(agWorks(r))+' 工） · ':''}出工 ${crewSum(r)} 人 · 照片 ${r.photos.length} 張${r.who?' · '+esc(r.who):''}</small></span><button class="btn sm" data-e="${r.id}">開啟</button></div>`).join(''):'<p class="empty">還沒有紀錄，按上面的按鈕開始</p>';
   $('#d-list').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>openD(structuredClone(daily.find(r=>r.id===b.dataset.e))))};
-$('#d-export').onclick=()=>{const rows=[['日期','星期','工程名稱','上午天氣','下午天氣','施工狀態','人力派遣','派遣合計','派遣工數','出工明細','出工合計','機具','今日施作項目','異常與待處理','明日預定','照片數','填寫人']];daily.filter(inSite).sort((a,b)=>a.date.localeCompare(b.date)).forEach(r=>rows.push([r.date,WD[new Date(r.date+'T00:00').getDay()],r.proj,r.wam,r.wpm,r.stat||'正常施工',(r.ag||[]).map(a=>a.t+' '+a.n+'人'+(agHalf(a)?'（'+a.h+'）':'')+(a.w?'：'+a.w:'')).join('；'),agSum(r),wk(agWorks(r)),r.crew.map(c=>c.t+' '+c.n).join('、'),crewSum(r),r.equip.map(c=>c.t+' '+c.n).join('、'),r.work,r.issue,r.plan||'',r.photos.length,r.who||'']));download('將鼎_每日紀錄_'+site().name+'_'+today()+'.csv',csv(rows))};
+$('#d-export').onclick=()=>{const rows=[['日期','星期','工程名稱','上午天氣','下午天氣','施工狀態','人力派遣','派遣合計','派遣工數','出工明細','出工合計','機具','今日施作項目','異常與待處理','明日預定','照片數','填寫人']];daily.filter(inSite).sort((a,b)=>a.date.localeCompare(b.date)).forEach(r=>rows.push([r.date,WD[new Date(r.date+'T00:00').getDay()],r.proj,r.wam,r.wpm,r.stat||'正常施工',(r.ag||[]).map(a=>a.t+' '+a.n+'人'+(agHalf(a)?'（'+a.h+'）':'')+(a.w?'：'+a.w:'')).join('；'),agSum(r),wk(agWorks(r)),r.crew.map(c=>c.t+' '+c.n).join('、'),crewSum(r),r.equip.map(eqTxt).join('、'),r.work,r.issue,r.plan||'',r.photos.length,r.who||'']));download('將鼎_每日紀錄_'+site().name+'_'+today()+'.csv',csv(rows))};
 D=blankD();showD('home');
 (async()=>{await dbReady;
   if(DB.db){const old=load('daily',null);if(old&&old.length){try{for(const r of old)await DB.put(r);localStorage.removeItem('jd-daily')}catch(e){}}}
