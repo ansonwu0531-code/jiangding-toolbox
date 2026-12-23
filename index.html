@@ -267,6 +267,9 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
 .agm{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}.agm h4{margin:0 0 6px;font-size:16px}.agm th,.agm td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}.agm th:first-child,.agm td:first-child{text-align:left;overflow-wrap:anywhere}.agm th{color:var(--mute);font-weight:400}.agm tr:last-child td{font-weight:700;border-bottom:0}
 .agl{margin-top:8px}.agl th,.agl td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.agl th{color:var(--mute);font-weight:400}.agl th,.agl td:not(:last-child){white-space:nowrap}.agl td:last-child{white-space:pre-wrap;overflow-wrap:anywhere}
 .spick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:4px}.spick select{font-weight:700}.spick a.btn{text-decoration:none}.saddr{margin:4px 0 8px;font-size:13px;color:var(--mute)}
+#w-camb{color:#fff}
+#w-img{display:block;width:100%;height:auto;border-radius:10px}
+.wpic{position:relative}#w-pen{position:absolute;inset:0;width:100%;height:100%;border-radius:10px;pointer-events:none;-webkit-user-select:none;user-select:none}.wpic.on #w-pen{pointer-events:auto;touch-action:none;outline:3px solid #ff2d20;cursor:crosshair}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}table{font-size:13px}}
 @media print{.bar,.acts,.noprint,.cover,.toast{display:none!important}body{background:#fff;color:#000}.panel{border:0}.view:not(.on){display:none}}
@@ -284,7 +287,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
   <div class="wrap">
     <nav class="list" id="tools"></nav>
     <p style="text-align:center;margin-top:14px"><a class="btn sm" href="#site" id="bk-go">資料備份與搬移</a></p>
-    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-22f（新增鋼筋板車公斤數、預拌車強度和米數、人力派遣半天與出工明細）</p>
+    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-23（新增拍照白板可畫圈、鋼筋板車公斤數、預拌車強度和米數）</p>
     <p class="note">所有資料只存在這台裝置的瀏覽器中，換手機或清除瀏覽資料會不見，請定期匯出備份。</p>
   </div>
 </section>
@@ -303,6 +306,28 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
       <h3 id="s-title">新增工地</h3>
       <div class="sform" id="s-form"></div>
       <div class="acts"><button class="btn pri" id="s-save">新增工地</button><button class="btn" id="s-cancel" hidden>取消編輯</button><button class="btn" id="s-del" hidden>刪除這個工地</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-snap">
+  <div class="bar"><a href="#">‹ 首頁</a><h2>拍照白板</h2></div>
+  <div class="wrap">
+    <div class="panel">
+      <label for="w-site">工程名稱</label><select id="w-site"></select>
+      <label for="w-loc">拍攝位置</label><input id="w-loc" placeholder="例：A 棟 3F 東側" autocomplete="off">
+      <label for="w-item">工項</label><input id="w-item" placeholder="例：柱筋綁紮" autocomplete="off">
+      <label for="w-note">備註</label><input id="w-note" placeholder="例：進度紀錄" autocomplete="off">
+      <p class="hint">拍照時間會自動印上。拍完還可以改上面的文字，照片會跟著更新。</p>
+      <div class="acts"><label class="btn pri up" for="w-cam" id="w-camb">拍照</label><input type="file" id="w-cam" accept="image/*" capture="environment" hidden></div>
+    </div>
+    <div class="panel" id="w-out" hidden>
+      <h3 class="sec">白板照片 <span class="badge" id="w-badge"></span></h3>
+      <div class="wpic" id="w-pic"><img id="w-img" alt="印上白板的照片"><canvas id="w-pen"></canvas></div>
+      <div class="acts"><button class="btn" id="w-mark" aria-pressed="false">畫圈標記</button><button class="btn" id="w-undo" hidden>復原一筆</button><button class="btn" id="w-clear" hidden>全部清除</button></div>
+      <p class="hint" id="w-mhint" hidden>用手指在照片上直接畫圈。畫好按「畫好了」，才能繼續滑動頁面。</p>
+      <div class="acts"><button class="btn pri" id="w-save">存到相簿</button></div>
+      <p class="hint">iPhone 按「存到相簿」後，選「儲存影像」。照片不會留在工具箱裡，要存到相簿才會保留。</p>
     </div>
   </div>
 </section>
@@ -1380,7 +1405,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('jd-'+k))??d}catch
 const save=(k,v)=>{try{localStorage.setItem('jd-'+k,JSON.stringify(v));return true}catch(e){toast('儲存失敗：裝置空間不足，請刪除舊照片或匯出後清除');return false}};
 let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)};
 
-const ICON={
+const ICON={snap:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>',
  daily:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 11h7M9 15h7M9 19h4"/>',
  check:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8.5 12l2.5 2.5L16 10"/>',
  defect:'<path d="M12 3 2 20h20z"/><path d="M12 10v5M12 18v.01"/>',
@@ -1394,6 +1419,7 @@ const ICON={
 const TOOLS=[
  ['site','工地基本資料','工程名稱、地址、業主、監造、工地主任、工期，可建多個工地'],
  ['daily','工地每日紀錄','天氣、出工人數、機具、今日施作、異常、照片、匯出 Excel'],
+ ['snap','拍照白板','拍照自動印上工程名稱、拍攝位置、工項、備註、拍照時間，存到手機相簿'],
  ['check','自主檢查表','54 種分類檢查表、自訂空白表、手寫簽名、列印 PDF、轉缺失追蹤'],
  ['defect','缺失改善追蹤','自主檢查打 ✕ 自動列入、廠商名單、逾期提醒、改善通知單、一覽表列印'],
  ['rebar','鋼筋快查','伸展、搭接、受壓、彎鉤長度、保護層、全號數對照表、重量計算'],
@@ -1406,8 +1432,8 @@ $('#tools').innerHTML=TOOLS.map(([id,n,d,soon])=>`<a class="tool${soon?' soon':'
 document.querySelectorAll('.tool.soon').forEach(a=>a.onclick=e=>{e.preventDefault();toast('這個工具還在規劃中')});
 
 /* routing */
-const VIEWS=['site','inspect','plan','daily','check','defect','rebar','log','gantt'];
-const route=()=>{const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'home';document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));scrollTo(0,0);if(v!=='daily')document.body.classList.remove('pvon');if(v==='check')sizeSig();if(v==='site')bkInfo();if(v==='gantt'){drawG();requestAnimationFrame(gToday)}if(v==='log'){if($('#l-ed').hidden)listL();else requestAnimationFrame(sizeLSig)}};
+const VIEWS=['snap','site','inspect','plan','daily','check','defect','rebar','log','gantt'];
+const route=()=>{const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'home';document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));scrollTo(0,0);if(v!=='daily')document.body.classList.remove('pvon');if(v==='check')sizeSig();if(v==='snap')snapInit();if(v==='site')bkInfo();if(v==='gantt'){drawG();requestAnimationFrame(gToday)}if(v==='log'){if($('#l-ed').hidden)listL();else requestAnimationFrame(sizeLSig)}};
 addEventListener('hashchange',route);
 
 /* export helpers */
@@ -1470,7 +1496,7 @@ const inSite=r=>(r.site||sites[0].id)===cur;
 const dayN=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
 const progress=s=>{if(!s.start)return'';const n=dayN(s.start,today())+1;if(n<1)return`距開工還有 ${1-n} 天`;return`已施工第 ${n} 天`+(+s.days?`／工期 ${s.days} 天（剩 ${Math.max(0,+s.days-n)} 天）`:'')};
 const drawPick=()=>{$('#site-sel').innerHTML=sites.map(s=>`<option value="${s.id}">${esc(s.name)||'未命名工地'}</option>`).join('');$('#site-sel').value=cur;$('#site-info').textContent=[site().addr,progress(site())].filter(Boolean).join(' · ')};
-const setSite=id=>{cur=id;save('site',cur);drawPick();listS();if(typeof listD==='function'){listD();listC();showC('home');resetF();listF();listI();showI('home');listP();showP('home');listL();showL('home');drawG();$('#g-edit').hidden=true}};
+const setSite=id=>{cur=id;save('site',cur);drawPick();listS();if(typeof listD==='function'){listD();listC();showC('home');resetF();listF();listI();showI('home');listP();showP('home');listL();showL('home');drawG();$('#g-edit').hidden=true}if(location.hash==='#snap')snapInit()};
 $('#site-sel').onchange=e=>{setSite(e.target.value);toast('已切換到 '+site().name)};
 let editS=null;
 $('#s-form').innerHTML=SF.map(([k,l,ph])=>`<div><label for="s-${k}">${l}</label>${k==='note'?`<textarea id="s-${k}"></textarea>`:`<input id="s-${k}" ${ph==='date'?'type="date"':ph==='number'?'type="number" inputmode="numeric" min="0"':ph==='tel'?'type="tel"':`placeholder="${ph}"`}>`}</div>`).join('');
@@ -2378,6 +2404,64 @@ $('#r-fco').oninput=e=>{const v=+e.target.value;if(v>=100&&v<=1400){RS.fc=v;draw
 $('#r-epx').onchange=e=>{RS.e=+e.target.value;drawR()};$('#r-lw').onchange=e=>{RS.l=+e.target.value;drawR()};
 ['#r-len','#r-n'].forEach(s=>$(s).oninput=calcW);
 drawR();
+
+/* ===== 拍照白板：用手機相機拍照，左下角印上白板；照片只在記憶體，存到相簿才保留 ===== */
+const W={im:null,at:null,blob:null,url:'',saved:true,arm:0,job:0,t:0,p:null,marks:[],pen:null};
+const WF=['loc','item','note'];
+function snapInit(){$('#w-site').innerHTML=sites.map(x=>`<option value="${x.id}">${esc(x.name)||'未命名工地'}</option>`).join('');$('#w-site').value=cur;
+  const v=load('snap:'+cur,{});WF.forEach(k=>$('#w-'+k).value=v[k]||'');if(W.im)snapGo()}
+$('#w-site').onchange=e=>setSite(e.target.value);
+WF.forEach(k=>$('#w-'+k).oninput=()=>{save('snap:'+cur,Object.fromEntries(WF.map(f=>[f,$('#w-'+f).value])));if(W.im){clearTimeout(W.t);W.t=setTimeout(snapGo,250)}});
+const p2=n=>String(n).padStart(2,'0');
+const snapTime=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+const snapBadge=()=>{$('#w-badge').textContent=W.saved?'已儲存':'還沒儲存';$('#w-badge').classList.toggle('saved',W.saved)};
+/* 依寬度斷行，最多 max 行，超過加 … */
+const wrapTx=(g,t,w,max)=>{const out=[];let l='';for(const ch of t){if(g.measureText(l+ch).width>w&&l){out.push(l);l=ch}else l+=ch}out.push(l);
+  if(out.length>max){out.length=max;let e=out[max-1];while(e&&g.measureText(e+'…').width>w)e=e.slice(0,-1);out[max-1]=e+'…'}return out};
+function snapBoard(g,cw,ch){const u=Math.min(cw,ch)/1000*(cw>ch?.8:1),bw=Math.min(900*u,cw*.92),lw=190*u,fs=32*u,lh=42*u,pad=11*u,x=30*u;
+  const F='"PingFang TC","Noto Sans TC",system-ui,sans-serif';g.textBaseline='middle';
+  g.font=`700 ${fs}px ${F}`;const head=wrapTx(g,'施工紀錄 · '+(site().name||'未命名工地'),bw-36*u,2);
+  const rows=[['拍攝位置',$('#w-loc').value],['工項',$('#w-item').value],['備註',$('#w-note').value],['拍照時間',snapTime(W.at)]].map(([k,v])=>[k,wrapTx(g,v.trim(),bw-lw-36*u,3)]);
+  const hh=n=>n*lh+pad*2,H=hh(head.length)+rows.reduce((a,[,v])=>a+hh(v.length),0);let y=ch-H-30*u;const top=y;
+  g.fillStyle='rgba(255,255,255,.9)';g.fillRect(x,y,bw,H);
+  g.fillStyle='#0a3a8c';g.fillRect(x,y,bw,hh(head.length));g.fillStyle='#fff';head.forEach((t,i)=>g.fillText(t,x+18*u,y+pad+lh*(i+.5)));y+=hh(head.length);
+  g.lineWidth=Math.max(1,2*u);rows.forEach(([k,v],n)=>{const h=hh(v.length);
+    if(n){g.strokeStyle='#b8c0cf';g.beginPath();g.moveTo(x,y);g.lineTo(x+bw,y);g.stroke()}
+    g.fillStyle='#141a26';g.fillText(k,x+18*u,y+h/2);v.forEach((t,i)=>g.fillText(t,x+lw+18*u,y+pad+lh*(i+.5)));y+=h});
+  g.strokeStyle='#b8c0cf';g.beginPath();g.moveTo(x+lw,top+hh(head.length));g.lineTo(x+lw,top+H);g.stroke();
+  g.strokeStyle='#0a3a8c';g.lineWidth=Math.max(1,3*u);g.strokeRect(x,top,bw,H)}
+/* 手指標記：座標存成照片寬高的比例，預覽和成品用同一支函式畫 */
+const drawMarks=(g,cw,ch,ms)=>{const w=Math.min(cw,ch)*.009;g.lineCap=g.lineJoin='round';ms.forEach(m=>{[['#fff',w*1.7],['#ff2d20',w]].forEach(([c,lw])=>{g.strokeStyle=c;g.lineWidth=lw;g.beginPath();
+  m.forEach(([x,y],i)=>{if(!i)return g.moveTo(x*cw,y*ch);const q=m[i-1];g.quadraticCurveTo(q[0]*cw,q[1]*ch,(q[0]+x)/2*cw,(q[1]+y)/2*ch)});const z=m[m.length-1];g.lineTo(z[0]*cw,z[1]*ch);g.stroke()})})};
+const penShow=()=>{const c=$('#w-pen'),b=c.getBoundingClientRect(),d=devicePixelRatio||1,g=(c.width=Math.round(b.width*d),c.height=Math.round(b.height*d),c.getContext('2d'));if(penOn())drawMarks(g,c.width,c.height,W.pen?[...W.marks,W.pen]:W.marks);
+  $('#w-undo').hidden=$('#w-clear').hidden=!W.marks.length};
+const penOn=()=>$('#w-pic').classList.contains('on');
+const penMode=on=>{$('#w-pic').classList.toggle('on',on);$('#w-mark').textContent=on?'畫好了':'畫圈標記';$('#w-mark').classList.toggle('pri',on);$('#w-mark').setAttribute('aria-pressed',on);$('#w-mhint').hidden=!on;W.pen=null;penShow()};
+const marksChanged=()=>{W.saved=false;snapBadge();penShow();clearTimeout(W.t);W.t=setTimeout(snapGo,500)};
+$('#w-mark').onclick=async()=>{if(!penOn())return penMode(true);if(W.t)snapGo();await W.p;penMode(false)};
+$('#w-undo').onclick=()=>{W.marks.pop();marksChanged()};
+$('#w-clear').onclick=()=>{W.marks=[];marksChanged()};
+{const c=$('#w-pen'),at=e=>{const b=c.getBoundingClientRect(),f=v=>Math.max(0,Math.min(1,v));return[f((e.clientX-b.left)/b.width),f((e.clientY-b.top)/b.height)]};let id=null;
+  c.onpointerdown=e=>{if(!penOn()||id!==null)return;e.preventDefault();id=e.pointerId;try{c.setPointerCapture(id)}catch(x){}W.pen=[at(e)]};
+  c.onpointermove=e=>{if(e.pointerId!==id||!W.pen)return;const q=at(e),l=W.pen[W.pen.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])<.004)return;W.pen.push(q);penShow()};
+  const end=e=>{if(e.pointerId!==id)return;id=null;const m=W.pen;W.pen=null;if(m&&m.length>3){W.marks.push(m);marksChanged()}else penShow()};
+  c.onpointerup=end;c.onpointercancel=end;addEventListener('resize',()=>{if(W.im)penShow()})}
+const snapGo=()=>W.p=snapDraw();
+async function snapDraw(){clearTimeout(W.t);W.t=0;const job=++W.job,im=W.im,k=Math.min(1,3000/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+  c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const g=c.getContext('2d');g.drawImage(im,0,0,c.width,c.height);snapBoard(g,c.width,c.height);drawMarks(g,c.width,c.height,W.marks);
+  W.saved=false;const b=await new Promise(res=>c.toBlob(res,'image/jpeg',.9));c.width=c.height=0;if(job!==W.job)return;
+  if(!b){toast('照片處理失敗，請再拍一次');return}
+  if(W.url)URL.revokeObjectURL(W.url);W.blob=b;W.url=URL.createObjectURL(b);$('#w-img').src=W.url;$('#w-out').hidden=false;if(!W.arm)$('#w-camb').textContent='再拍一張';snapBadge();await $('#w-img').decode().catch(()=>{});penShow()}
+$('#w-camb').onclick=e=>{if(W.im&&!W.saved&&!W.arm){e.preventDefault();W.arm=1;$('#w-camb').textContent='上一張還沒儲存，再按一次就捨棄';setTimeout(()=>{W.arm=0;$('#w-camb').textContent=W.im?'再拍一張':'拍照'},3000)}};
+$('#w-cam').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  /* 相機檔案的時間最接近按快門；不合理時用現在時間 */
+  const now=Date.now(),m=f.lastModified,at=new Date(m&&m<=now&&now-m<6e5?m:now),im=new Image(),src=URL.createObjectURL(f);
+  im.onload=async()=>{const old=W.src;W.im=im;W.at=at;W.src=src;W.marks=[];W.arm=0;penMode(false);await snapGo();if(old)URL.revokeObjectURL(old);$('#w-out').scrollIntoView({behavior:'smooth',block:'start'})};
+  im.onerror=()=>{URL.revokeObjectURL(src);toast('這張照片打不開，請再拍一次')};im.src=src};
+$('#w-save').onclick=async()=>{if(W.t)snapGo();await W.p;if(!W.blob)return;const job=W.job,tag=$('#w-item').value.trim().replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,20),f=new File([W.blob],`工地照片_${snapTime(W.at).replace(/[-:]/g,'').replace(' ','_')}${tag?'_'+tag:''}.jpg`,{type:'image/jpeg'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});
+    else{const a=document.createElement('a');a.href=W.url;a.download=f.name;document.body.append(a);a.click();a.remove()}
+    if(job===W.job){W.saved=true;snapBadge()}}catch(x){if(x&&x.name!=='AbortError')toast('沒有存成功，可以長按照片選「儲存到照片」')}};
 
 route();
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){
