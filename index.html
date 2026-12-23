@@ -287,7 +287,7 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
   <div class="wrap">
     <nav class="list" id="tools"></nav>
     <p style="text-align:center;margin-top:14px"><a class="btn sm" href="#site" id="bk-go">資料備份與搬移</a></p>
-    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-23（新增拍照白板可畫圈、鋼筋板車公斤數、預拌車強度和米數）</p>
+    <p class="hint" id="ver" style="text-align:center;margin-top:18px">版本 2026-12-24（拍照白板可匯入相簿照片、鋼筋板車公斤數、預拌車強度和米數）</p>
     <p class="note">所有資料只存在這台裝置的瀏覽器中，換手機或清除瀏覽資料會不見，請定期匯出備份。</p>
   </div>
 </section>
@@ -318,11 +318,12 @@ details.dt summary{font-size:17px}details.dt summary span{color:var(--mute);font
       <label for="w-loc">拍攝位置</label><input id="w-loc" placeholder="例：A 棟 3F 東側" autocomplete="off">
       <label for="w-item">工項</label><input id="w-item" placeholder="例：柱筋綁紮" autocomplete="off">
       <label for="w-note">備註</label><input id="w-note" placeholder="例：進度紀錄" autocomplete="off">
-      <p class="hint">拍照時間會自動印上。拍完還可以改上面的文字，照片會跟著更新。</p>
-      <div class="acts"><label class="btn pri up" for="w-cam" id="w-camb">拍照</label><input type="file" id="w-cam" accept="image/*" capture="environment" hidden></div>
+      <p class="hint">拍照時間會自動印上；相簿照片用原本的拍攝時間。選好照片後還可以改上面的文字，照片會跟著更新。</p>
+      <div class="acts"><label class="btn pri up" for="w-cam" id="w-camb">拍照</label><input type="file" id="w-cam" accept="image/*" capture="environment" hidden><label class="btn up" for="w-alb" id="w-albb">選相簿照片</label><input type="file" id="w-alb" accept="image/*" hidden></div>
     </div>
     <div class="panel" id="w-out" hidden>
       <h3 class="sec">白板照片 <span class="badge" id="w-badge"></span></h3>
+      <div id="w-tbox" hidden style="margin-bottom:12px"><label for="w-time">拍照時間（這張照片讀不到原本的時間，請自己填；沒填就留空白）</label><input type="datetime-local" step="1" id="w-time" style="max-width:300px"></div>
       <div class="wpic" id="w-pic"><img id="w-img" alt="印上白板的照片"><canvas id="w-pen"></canvas></div>
       <div class="acts"><button class="btn" id="w-mark" aria-pressed="false">畫圈標記</button><button class="btn" id="w-undo" hidden>復原一筆</button><button class="btn" id="w-clear" hidden>全部清除</button></div>
       <p class="hint" id="w-mhint" hidden>用手指在照片上直接畫圈。畫好按「畫好了」，才能繼續滑動頁面。</p>
@@ -2421,7 +2422,7 @@ const wrapTx=(g,t,w,max)=>{const out=[];let l='';for(const ch of t){if(g.measure
 function snapBoard(g,cw,ch){const u=Math.min(cw,ch)/1000*(cw>ch?.8:1),bw=Math.min(900*u,cw*.92),lw=190*u,fs=32*u,lh=42*u,pad=11*u,x=30*u;
   const F='"PingFang TC","Noto Sans TC",system-ui,sans-serif';g.textBaseline='middle';
   g.font=`700 ${fs}px ${F}`;const head=wrapTx(g,'施工紀錄 · '+(site().name||'未命名工地'),bw-36*u,2);
-  const rows=[['拍攝位置',$('#w-loc').value],['工項',$('#w-item').value],['備註',$('#w-note').value],['拍照時間',snapTime(W.at)]].map(([k,v])=>[k,wrapTx(g,v.trim(),bw-lw-36*u,3)]);
+  const rows=[['拍攝位置',$('#w-loc').value],['工項',$('#w-item').value],['備註',$('#w-note').value],['拍照時間',W.at?snapTime(W.at):'']].map(([k,v])=>[k,wrapTx(g,v.trim(),bw-lw-36*u,3)]);
   const hh=n=>n*lh+pad*2,H=hh(head.length)+rows.reduce((a,[,v])=>a+hh(v.length),0);let y=ch-H-30*u;const top=y;
   g.fillStyle='rgba(255,255,255,.9)';g.fillRect(x,y,bw,H);
   g.fillStyle='#0a3a8c';g.fillRect(x,y,bw,hh(head.length));g.fillStyle='#fff';head.forEach((t,i)=>g.fillText(t,x+18*u,y+pad+lh*(i+.5)));y+=hh(head.length);
@@ -2452,13 +2453,27 @@ async function snapDraw(){clearTimeout(W.t);W.t=0;const job=++W.job,im=W.im,k=Ma
   W.saved=false;const b=await new Promise(res=>c.toBlob(res,'image/jpeg',.9));c.width=c.height=0;if(job!==W.job)return;
   if(!b){toast('照片處理失敗，請再拍一次');return}
   if(W.url)URL.revokeObjectURL(W.url);W.blob=b;W.url=URL.createObjectURL(b);$('#w-img').src=W.url;$('#w-out').hidden=false;if(!W.arm)$('#w-camb').textContent='再拍一張';snapBadge();await $('#w-img').decode().catch(()=>{});penShow()}
-$('#w-camb').onclick=e=>{if(W.im&&!W.saved&&!W.arm){e.preventDefault();W.arm=1;$('#w-camb').textContent='上一張還沒儲存，再按一次就捨棄';setTimeout(()=>{W.arm=0;$('#w-camb').textContent=W.im?'再拍一張':'拍照'},3000)}};
+[['#w-camb',()=>W.im?'再拍一張':'拍照'],['#w-albb',()=>'選相簿照片']].forEach(([q,tx])=>$(q).onclick=e=>{if(!W.im||W.saved||W.arm)return;e.preventDefault();W.arm=1;$(q).textContent='上一張還沒儲存，再按一次就捨棄';setTimeout(()=>{W.arm=0;$(q).textContent=tx()},3000)});
+const snapLoad=(f,at,ask)=>{const im=new Image(),src=URL.createObjectURL(f);
+  im.onload=async()=>{const old=W.src;W.im=im;W.at=at;W.src=src;W.marks=[];W.arm=0;$('#w-tbox').hidden=!ask;$('#w-time').value='';penMode(false);await snapGo();if(old)URL.revokeObjectURL(old);$('#w-out').scrollIntoView({behavior:'smooth',block:'start'})};
+  im.onerror=()=>{URL.revokeObjectURL(src);toast('這張照片打不開，請換一張')};im.src=src};
 $('#w-cam').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   /* 相機檔案的時間最接近按快門；不合理時用現在時間 */
-  const now=Date.now(),m=f.lastModified,at=new Date(m&&m<=now&&now-m<6e5?m:now),im=new Image(),src=URL.createObjectURL(f);
-  im.onload=async()=>{const old=W.src;W.im=im;W.at=at;W.src=src;W.marks=[];W.arm=0;penMode(false);await snapGo();if(old)URL.revokeObjectURL(old);$('#w-out').scrollIntoView({behavior:'smooth',block:'start'})};
-  im.onerror=()=>{URL.revokeObjectURL(src);toast('這張照片打不開，請再拍一次')};im.src=src};
-$('#w-save').onclick=async()=>{if(W.t)snapGo();await W.p;if(!W.blob)return;const job=W.job,tag=$('#w-item').value.trim().replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,20),f=new File([W.blob],`工地照片_${snapTime(W.at).replace(/[-:]/g,'').replace(' ','_')}${tag?'_'+tag:''}.jpg`,{type:'image/jpeg'});
+  const now=Date.now(),m=f.lastModified;snapLoad(f,new Date(m&&m<=now&&now-m<6e5?m:now),false)};
+/* 讀照片 EXIF 的原始拍攝時間（DateTimeOriginal，沒有再看 DateTimeDigitized）；JPEG、HEIC 都是找 Exif 標頭。讀不到回 null，不用檔案時間代替 */
+const exifTime=buf=>{const u=new Uint8Array(buf),v=new DataView(buf),n=u.length;
+  for(let i=0;i<n-14;i++){if(u[i]!==0x45||u[i+1]!==0x78||u[i+2]!==0x69||u[i+3]!==0x66||u[i+4]||u[i+5])continue;
+    const t=i+6,le=u[t]===0x49&&u[t+1]===0x49;if(!le&&!(u[t]===0x4d&&u[t+1]===0x4d))continue;
+    try{if(v.getUint16(t+2,le)!==42)continue;
+      const tag=(ifd,id)=>{const c=v.getUint16(t+ifd,le);for(let k=0;k<c;k++){const o=t+ifd+2+k*12;if(v.getUint16(o,le)===id)return v.getUint32(o+8,le)}return 0};
+      const ex=tag(v.getUint32(t+4,le),0x8769);if(!ex)continue;
+      for(const id of [0x9003,0x9004]){const o=tag(ex,id);if(!o)continue;const m=/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/.exec(String.fromCharCode(...u.subarray(t+o,t+o+19)));
+        if(m&&+m[1]>1990&&+m[2]&&+m[3])return new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6])}}catch(x){}}
+  return null};
+$('#w-alb').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let at=null;try{at=exifTime(await f.arrayBuffer())}catch(x){}
+  snapLoad(f,at,!at);toast(at?'已帶入原本的拍攝時間 '+snapTime(at):'讀不到這張照片的拍攝時間，請自己填')};
+$('#w-time').onchange=e=>{const d=new Date(e.target.value);W.at=e.target.value&&!isNaN(d)?d:null;if(W.im){W.saved=false;snapBadge();snapGo()}};
+$('#w-save').onclick=async()=>{if(W.t)snapGo();await W.p;if(!W.blob)return;const job=W.job,tag=$('#w-item').value.trim().replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,20),f=new File([W.blob],`工地照片_${W.at?snapTime(W.at).replace(/[-:]/g,'').replace(' ','_'):'時間未填'}${tag?'_'+tag:''}.jpg`,{type:'image/jpeg'});
   try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});
     else{const a=document.createElement('a');a.href=W.url;a.download=f.name;document.body.append(a);a.click();a.remove()}
     if(job===W.job){W.saved=true;snapBadge()}}catch(x){if(x&&x.name!=='AbortError')toast('沒有存成功，可以長按照片選「儲存到照片」')}};
